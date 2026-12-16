@@ -1,6 +1,6 @@
 import { getChapters } from "./chapter/utils";
 
-export const baseUrl = "https://lattice-cryptography.conor.computer";
+export const baseUrl = "https://hash-based-signatures.conor.computer";
 
 export default async function sitemap() {
   const chapters = getChapters().map((chapter) => ({

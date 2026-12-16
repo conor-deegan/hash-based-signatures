@@ -1,0 +1,110 @@
+---
+title: 'Signatures from a hash function'
+publishedAt: '2026-12-14'
+summary: 'How a signature scheme can be built from a hash function alone, and the costs that come with it.'
+chapter: '1'
+status: 'published'
+sources:
+  - nistir8105: https://nvlpubs.nist.gov/nistpubs/ir/2016/NIST.IR.8105.pdf
+  - fips205: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf
+  - rfc8032: https://www.rfc-editor.org/rfc/rfc8032.txt
+  - rfc8391: https://www.rfc-editor.org/rfc/rfc8391.txt
+  - rfc8554: https://www.rfc-editor.org/rfc/rfc8554.txt
+  - sp800208: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf
+---
+
+This course is about hash-based signatures: digital signature schemes built entirely from a cryptographic hash function.
+
+This chapter is an overview. It introduces the main ideas using small examples, and each of them is covered in detail in its own chapter, so there is no need to understand everything here right away.
+
+## A signature for a single message
+
+A cryptographic hash function, which we write as $H$, takes an input of any length and produces a short output of fixed size, such as 256 bits. Computing $H(x)$ from $x$ is easy. Going the other way is not: given an output $y$, it is infeasible to find any input $x$ with $H(x) = y$. This property is called preimage resistance.
+
+Let's start with a very simple example. Suppose Alice wants to be able to sign a single, predetermined message, "approve".
+
+Alice generates a random 256-bit value $x$ and computes $y = H(x)$. She keeps $x$ private and publishes $y$ as her public key. The message itself is not hashed or used in the signature. Alice and anyone verifying agree in advance that $y$ stands for "approve", so revealing $x$ can only mean that Alice approves.
+
+To sign the message, Alice simply reveals $x$. Anyone can now verify the signature by hashing $x$ and checking that the result is equal to $y$.
+
+<HashChain length={1} revealed={0} verify labels={["x", "y"]} caption="Alice's signature is the value x. The verifier computes H(x) and compares it with her public key y." />
+
+Why does this work? Anyone attempting to forge a signature before Alice reveals $x$ would need to find a value that hashes to $y$, which is exactly what preimage resistance rules out. The verifier needs no secret information, only $y$ and the ability to compute $H$.
+
+This is the idea behind every scheme in the course. The signer publishes hashes of secret values, and signs by revealing some of those secret values. Anyone can check the revealed values against the public key, but nobody else can produce them.
+
+The scheme has two obvious limitations. It can only sign one message, fixed in advance, and it can only be used once. After Alice has revealed $x$, anyone who has seen the signature can present $x$ again, so $y$ can no longer show that Alice approved anything new.
+
+## Signing different messages
+
+To sign messages that are not fixed in advance, Alice needs more than one secret value, and the message has to determine which of them she reveals.
+
+Suppose for now that every message Alice might sign is reduced to a single bit, 0 or 1. Alice generates two secret values, $x_0$ and $x_1$, and publishes both $H(x_0)$ and $H(x_1)$ as her public key. To sign a message whose bit is 0 she reveals $x_0$, and to sign a message whose bit is 1 she reveals $x_1$. The verifier hashes the revealed value and checks it against the public key entry for that bit.
+
+Real schemes extend this idea to messages of any length. They use many more secret values, and each message leads the signer to reveal a different combination of them.
+
+The second limitation remains. In the one-bit example, if Alice signs one message whose bit is 0 and another whose bit is 1, she has revealed both $x_0$ and $x_1$. Anyone can now sign any message on her behalf. Real schemes have the same problem. Each signature reveals more of Alice's secret values, and after two signatures an attacker may be able to combine them into a signature on a message Alice never signed.
+
+A key that can safely be used for only one signature is called a one-time signature key.
+
+## Signing many messages with one public key
+
+A one-time key is not much use on its own, because Alice wants a single public key that she can use for many signatures. Hash-based schemes solve this by generating many one-time keys and combining their public keys into one value by hashing.
+
+Start with two one-time keys, with public keys $pk_0$ and $pk_1$. Alice publishes a single value, the hash of the two joined together:
+
+$$
+\text{public key} = H(pk_0 \| pk_1)
+$$
+
+The symbol $\|$ means joining one value onto the end of another. To sign a message with the first one-time key, Alice produces the one-time signature, and also includes $pk_1$ in the signature. The verifier works out $pk_0$ from the one-time signature, hashes $pk_0$ and $pk_1$ together, and checks that the result matches Alice's public key.
+
+<MerkleTree height={1} leaf={0} leafName="pk" signatureLabel="included in the signature" caption="Signing with the first of two one-time keys. The signature includes pk1, and the verifier recomputes the public key from pk0 and pk1." />
+
+With more one-time keys, Alice hashes their public keys in pairs, then hashes the results in pairs, and so on until a single value remains. That value is her public key. This structure is called a Merkle tree, and the final value is called its root.
+
+<MerkleTree height={3} leafName="pk" caption="Eight one-time public keys, pk0 to pk7, hashed together in pairs until a single value, the root, remains. The root is Alice's long-term public key." />
+
+A signature now has to include enough hash values from the tree for the verifier to recompute the root, in the same way as in the two-key example. Because the tree halves in size at each level, this is only one value per level. A tree with a million one-time keys has 20 levels, so the signature includes 20 hash values.
+
+Together with the one-time signature itself, this makes hash-based signatures large, typically several kilobytes. The public key, on the other hand, is just the root of the tree, a single hash value.
+
+## Never reusing a one-time key
+
+Alice now has many one-time keys under one public key, and she must never use the same one-time key twice. Hash-based schemes ensure this in one of two ways.
+
+In a stateful scheme, Alice keeps a counter of which keys she has used. The first signature uses the first key, the second signature uses the second key, and so on. She must save the updated counter before releasing each signature, so that a key is never reused, even if her system crashes immediately afterwards.
+
+<MerkleTree height={3} used={3} leafName="pk" caption="A stateful signer after three signatures. The keys pk0 to pk2 have been used, so the next signature uses pk3." />
+
+This means the private key now includes state that must never go backwards. If the stored counter is rolled back, for example by restoring a backup or cloning a virtual machine, Alice can reuse a key without realising it.
+
+There are two standardised stateful schemes, called XMSS and LMS. Because their state is difficult to manage reliably, the official guidance on them describes them as unsuitable for general use. {/* src:rfc8391 */} {/* src:rfc8554 */} {/* src:sp800208 */}
+
+In a stateless scheme, Alice does not keep a counter. Instead, she picks the key for each signature at random from a set of keys so large that she is unlikely ever to pick the same one twice. The keys are also built so that the rare repeat does not break the scheme.
+
+The standardised stateless scheme is called SLH-DSA, short for Stateless Hash-Based Digital Signature Algorithm. It needs no state, but its signatures are larger and slower to produce than those of stateful schemes. {/* src:fips205 */}
+
+| | Stateful | Stateless |
+| --- | --- | --- |
+| How the next key is chosen | A counter kept by the signer | At random, from a very large set |
+| Main operational risk | Reusing a key if the counter is rolled back | No state to manage |
+| Signature size | Smaller | Larger |
+
+## Why use hash-based signatures
+
+Most signature schemes in use today rely on the difficulty of a particular mathematical problem. RSA relies on integer factorisation and ECDSA relies on the elliptic curve discrete logarithm problem. Anyone who can solve the underlying problem efficiently can recover private keys and forge signatures.
+
+A large quantum computer could solve both of these problems efficiently, which would break RSA and ECDSA. The known quantum attacks on hash functions, on the other hand, can be countered by using a longer output. {/* src:nistir8105 */}
+
+Cryptanalysis also continues to develop in other ways, including through AI-assisted techniques. Attacks on factoring and discrete logarithms work by exploiting the mathematical structure of those problems, and a hash function is designed to avoid exploitable structure of that kind. Since a hash-based scheme makes no assumptions beyond the properties of its hash function, there are fewer assumptions that new cryptanalytic techniques could invalidate.
+
+The main cost of this approach is signature size. The smallest SLH-DSA signatures are 7,856 bytes, while an Ed25519 signature is 64 bytes. Hash-based signatures are a good fit where signature size matters less than minimising security assumptions, for example when signing firmware that will be verified over a long period. {/* src:rfc8032 */} {/* src:fips205 */}
+
+## What to remember
+
+- Hash-based signatures are built from a hash function alone, so their security does not depend on a mathematical problem such as factoring or discrete logarithms.
+- The signer publishes hashes of secret values and signs by revealing some of them, chosen by the message. Forging a signature requires finding an input that hashes to a given output, which preimage resistance rules out.
+- Each signature reveals secret values, so a key can only be used once. Hash-based schemes generate many one-time keys and combine their public keys into one by hashing them in pairs, in a Merkle tree.
+- Signatures contain many hash values, so they are thousands of bytes long, while the public key is a single hash value.
+- Stateful schemes, such as XMSS and LMS, choose keys with a counter that must never go backwards. Stateless schemes, such as SLH-DSA, choose keys at random from a very large set, need no state, and have larger signatures.

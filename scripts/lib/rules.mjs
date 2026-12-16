@@ -130,25 +130,29 @@ export const IZE_PATTERN = /\b[A-Za-z]+(?:iz(?:e|es|ed|ing|ation|ations|er|ers)|
 
 // Capitalised tokens allowed to appear mid-heading without breaking sentence case.
 export const PROPER_NOUNS = new Set([
-  "Gaussian", "Fourier", "Pythagorean", "Euclidean", "Gram", "Schmidt",
-  "Hermite", "Minkowski", "Babai", "Regev", "Ajtai", "Micciancio", "Peikert",
-  "Lyubashevsky", "Gentry", "Shor", "Grover", "Lenstra", "Schnorr", "Kannan",
-  "Hoffstein", "Pipher", "Silverman", "Coppersmith", "Falcon", "Kyber",
-  "Dilithium", "Frodo", "Saber", "Part", "Read", "English", "Markdown",
+  "Merkle", "Lamport", "Winternitz", "Diffie", "Hellman", "Leighton", "Micali",
+  "Goldreich", "Naor", "Yung", "Rompel", "Damgård", "Davies", "Meyer",
+  "Buchmann", "Dahmen", "Hülsing", "Bernstein", "Shor", "Grover", "Keccak",
+  "Merkle-Damgård", "Part", "Read", "English", "Markdown",
   "Python", "Rust", "Go", "January", "February", "March", "April", "May",
   "June", "July", "August", "September", "October", "November", "December",
 ]);
 
 // Names that, used as an attribution, need a source behind them.
+// Merkle, Lamport and Winternitz are deliberately absent: "Merkle tree",
+// "Lamport signature" and "Winternitz chain" name constructions the course uses
+// on almost every page, so listing them would flag every paragraph. An actual
+// attribution to them ("proposed by Merkle") is still caught by the
+// "proposed by" / "introduced by" pattern in scripts/check-sources.mjs.
 export const ATTRIBUTED_NAMES = [
-  "Regev", "Ajtai", "Micciancio", "Peikert", "Lyubashevsky", "Gentry",
-  "Shor", "Grover", "Babai", "Lenstra", "Schnorr", "Hoffstein", "Pipher",
-  "Silverman", "Coppersmith", "Kannan", "Banaszczyk", "Dwork", "Alkim",
-  "Ducas", "Prest", "Fouque", "Stehle", "Bos", "Schwabe",
+  "Diffie", "Hellman", "Leighton", "Micali", "Goldreich", "Naor", "Yung",
+  "Rompel", "Damgård", "Buchmann", "Dahmen", "Hülsing", "Bernstein",
+  "Hopwood", "Lange", "Schwabe", "Aumasson", "Kölbl", "Reyzin", "Bellare",
+  "Rogaway", "Katz", "Shor", "Grover",
 ];
 
 export const SCHEME_NAMES = [
-  "ML-KEM", "ML-DSA", "SLH-DSA", "Kyber", "Dilithium", "Falcon", "NTRU",
-  "NTRUEncrypt", "Frodo", "FrodoKEM", "Saber", "NewHope", "BIKE", "HQC",
-  "Classic McEliece", "X25519", "RSA", "ECDSA", "Ed25519",
+  "SLH-DSA", "SPHINCS", "XMSS", "LMS", "HSS", "LM-OTS", "WOTS", "FORS",
+  "HORS", "HORST", "SHA-256", "SHA-512", "SHA3-256", "SHAKE128", "SHAKE256",
+  "ML-DSA", "ML-KEM", "RSA", "ECDSA", "Ed25519",
 ];

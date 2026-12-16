@@ -7,15 +7,18 @@ export default function Page() {
       <section>
         <div className="mb-12 space-y-4">
           <h1 className="text-2xl font-semibold tracking-tight leading-tight mb-4">
-            Lattice Cryptography
+            Hash-Based Signatures
           </h1>
           <p>
-            Learn lattice cryptography and understand how modern post-quantum schemes work under the hood.
+            Learn hash-based signatures and understand how post-quantum
+            signatures built from nothing but a hash function work under the
+            hood.
           </p>
           <p>
-            The course starts with the background maths and builds up slowly:
-            vectors, matrices, modular arithmetic, sampling, noise, lattices,
-            SIS, LWE, rings, modules, ML-KEM, ML-DSA, and Falcon.
+            The course treats the hash function as a black box and builds up
+            slowly from what it guarantees: one-time signatures, hash chains,
+            Merkle trees, stateful schemes such as XMSS and LMS, few-time
+            signatures, and the stateless SLH-DSA.
           </p>
           <p>
             I hope you find it useful,

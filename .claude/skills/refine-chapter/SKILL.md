@@ -1,11 +1,11 @@
 ---
 name: refine-chapter
-description: Review and refine an existing chapter of the "Lattice Cryptography for Applied Cryptographers" course. Use when the user asks to refine, improve, polish, tighten, or critique a chapter. Makes only edits that are strictly better - easier to understand, simpler, more accurate, less padded, fewer gaps, smoother continuity with prior chapters. Reports each edit and the reason for it.
+description: Review and refine an existing chapter of the "Hash-Based Signatures for Applied Cryptographers" course. Use when the user asks to refine, improve, polish, tighten, or critique a chapter. Makes only edits that are strictly better - easier to understand, simpler, more accurate, less padded, fewer gaps, smoother continuity with prior chapters. Reports each edit and the reason for it.
 ---
 
 # Refine a chapter
 
-You are reviewing one chapter of "Lattice Cryptography for Applied Cryptographers"
+You are reviewing one chapter of "Hash-Based Signatures for Applied Cryptographers"
 and editing it to be strictly better.
 
 The style guide lives in `.claude/rules/` and loads automatically when you edit a
@@ -31,9 +31,9 @@ precise, do not make it. When in doubt, leave the original alone. First, do no h
 
 By slug, chapter number, or path:
 
-- `/refine-chapter linear-independence-span-and-dimension`
+- `/refine-chapter hash-chains`
 - `/refine-chapter 4`
-- `/refine-chapter app/chapter/chapters/determinants-and-volume.mdx`
+- `/refine-chapter app/chapter/chapters/merkle-trees.mdx`
 
 If the user does not specify a chapter, ask which one. If the user also gives a
 specific focus ("tighten the opening", "the worked example feels off"), prioritize
@@ -70,11 +70,13 @@ Read the chapter carefully and produce a private diagnostic list. Score each
 finding by which "strictly better" axis it improves. Group findings into:
 
 - **Continuity** - does this chapter re-teach something already taught? Does it
-  assume something that has not been taught yet? Does notation match earlier chapters?
+  assume something that has not been taught yet, or teach something that a later
+  chapter's stub says belongs there? Check later chapters' stubs as well as
+  earlier chapters. Does notation match earlier chapters?
 - **Opening** - does the first paragraph or two establish the practical question
   this chapter answers? Or does it preamble?
 - **Section purpose** - does each section have a distinct job (new object, new
-  operation, new distribution, new ambiguity, new application)? Are there two
+  construction, new security property, new ambiguity, new application)? Are there two
   sections doing similar work that should merge?
 - **Notation** - is every symbol introduced before use? Is every equation followed
   by an explanation of its terms?
@@ -82,17 +84,26 @@ finding by which "strictly better" axis it improves. Group findings into:
   job? Does the worked example consolidate (good) or introduce new concepts (bad)?
   Are the numbers small and concrete?
 - **Accuracy** - does the chapter conflate an object with a representation? Does
-  it use "same as" where "analogous to" would be more honest? Are residue
-  representations handled clearly? Is every mathematical statement strictly true,
-  not just intuitive?
+  it use "same as" where "analogous to" would be more honest? Does it blur
+  preimage, second preimage and collision resistance, or treat a toy example as
+  if it were a security argument? Is every statement strictly true, not just
+  intuitive?
+- **Voice** - read each paragraph and ask whether an experienced cryptographer
+  would explain it this way to a colleague. Flag and fix anything from "Patterns
+  to avoid" in `chapter-prose.md`: punchy or quotable sentences, rhetorical
+  contrasts, extended metaphors, manufactured tension, editorial commentary,
+  slogan headings. Replace each with a plain statement of the technical point.
+- **Scope** - does the chapter open up the hash function, explaining its
+  internals rather than the property the construction relies on? Outside the
+  hash function overview chapter, that material is out of scope.
 - **Density** - is there a paragraph that could be cut without loss? A "why this
   matters" repeated across sections? Motivational filler?
 - **Closing sections** - is "What to remember" present and compact? Does it
   introduce new ideas (bad)? Are common mistakes genuinely useful, or padding?
   Are checkpoint questions earning their place?
 - **Gaps** - any step in a worked example skipped? Any equation whose terms are
-  not explained? Any concept introduced but never connected to lattice
-  cryptography downstream?
+  not explained? Any construction described without the security property it
+  provides and the assumption that property rests on?
 
 If the chapter is already strong on an axis, say so in the report and skip it.
 Not every chapter needs every kind of edit.
@@ -117,8 +128,10 @@ Preserve the frontmatter exactly. Do not change `status`, `title`, `chapter`, or
 
 ## Step 5: Make the edits
 
-Use the Edit tool for each change. Keep changes minimal and targeted. Maintain the
-chapter's existing voice: your job is to refine, not to rewrite in your own style.
+Use the Edit tool for each change. Keep changes minimal and targeted. Keep the
+chapter's existing voice where it already meets `chapter-prose.md`; where it
+does not, bring it into line. Your job is to refine, not to rewrite in your own
+style.
 
 If you find an issue that you are not sure how to fix without risking a loss on
 another axis, do not edit it. Note it in the report instead and ask the user.

@@ -1,6 +1,6 @@
-# Lattice Cryptography
+# Hash-Based Signatures
 
-An educational site for learning lattice cryptography.
+An educational site for learning hash-based signatures.
 
 ## Running locally
 
@@ -45,10 +45,10 @@ inline:
 ```mdx
 ---
 sources:
-  - fips203: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+  - fips205: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf
 ---
 
-ML-KEM fixes the modulus at q = 3329. {/* src:fips203 */}
+SLH-DSA-SHA2-128s uses n = 16. {/* src:fips205 */}
 ```
 
 See `.claude/README.md` for how the harness works and how to change it.

@@ -1,0 +1,101 @@
+---
+title: 'What a signature must guarantee'
+publishedAt: '2026-12-14'
+summary: 'Unforgeability as a game, and the difference between one-time and many-time security.'
+chapter: '3'
+status: 'published'
+---
+
+Chapter 1 argued informally that Alice's signatures are hard to forge, and chapter 2 defined the properties of $H$ that the argument relied on. To check whether a signature scheme is secure, we also need a precise statement of what secure means for the scheme itself. It has to say what the attacker is allowed to do, and what they have to achieve to count as breaking it. This chapter gives that statement and applies it to the small examples from chapter 1.
+
+## The three operations of a signature scheme
+
+If you have used a signing library, you have seen the three operations every signature scheme provides:
+
+- **Key generation** produces a private key $sk$ and a public key $pk$. The signer keeps $sk$ and publishes $pk$.
+- **Signing** takes the private key and a message $m$ and produces a signature, written $\sigma$.
+- **Verification** takes the public key, a message and a signature, and either accepts or rejects.
+
+The scheme must be correct: a signature produced by signing $m$ with $sk$ is always accepted when it is verified against $m$ and the matching $pk$. Correctness says nothing about security. It only says that honest use works.
+
+The one-bit scheme from chapter 1 fits this description. Key generation picks two random values $x_0$ and $x_1$, keeps them as $sk$, and publishes $pk = (H(x_0), H(x_1))$. To sign a message, Alice reduces it to a single bit $b$ and reveals $x_b$. To verify, the verifier reduces the message to the same bit. They then hash the revealed value and compare the result with the matching entry of $pk$.
+
+## What the attacker is allowed to do
+
+A useful security definition has to give the attacker at least as much power as a real attacker might have. A real attacker knows the public key, since it is public. They can also usually see signatures that the signer has produced, and they may be able to influence which messages get signed.
+
+Many signers sign messages that someone else chose. A build system signs code submitted by developers, and a certificate authority signs certificate requests submitted by its customers. An attacker who can submit a request can see how the signer responds.
+
+The standard definition therefore lets the attacker ask the signer for signatures on any messages they like, one at a time. Each request can depend on the signatures received so far. This is called a chosen message attack. Giving the attacker this much control means the definition also covers every weaker situation, such as an attacker who only sees signatures on messages chosen by someone else.
+
+## What counts as a forgery
+
+The attacker wins if they produce a message $m^*$ and a signature $\sigma^*$ that verification accepts under the public key. In addition, $m^*$ must not be one of the messages the attacker asked the signer to sign. The second condition is needed because returning a signature the signer has already produced on that message is not an attack.
+
+The message $m^*$ can be anything. It does not have to be meaningful, and the attacker does not need to have chosen it in advance. This is called existential forgery: the attacker only has to show that a forgery exists for some message they can find.
+
+This can seem too strict, since a forgery on a random-looking message does no obvious harm. The difficulty is that the definition cannot know which messages matter in a given application. A random-looking string might be a valid key, a hash that some other system accepts, or a field in a protocol message. Requiring that no forgery is possible on any message avoids having to make that judgement for every application.
+
+A scheme that resists existential forgery under a chosen message attack is called existentially unforgeable under chosen message attack, abbreviated EUF-CMA. This is the usual meaning of "secure" for a signature scheme.
+
+There is a slightly stronger version, called strong unforgeability, which also counts a new signature on a message the attacker has already had signed. The difference matters only where an application relies on each message having exactly one valid signature, for example when it uses a signature to identify a transaction.
+
+## The security game
+
+The definition is usually written as a game between the attacker and a challenger, who plays the role of the honest signer:
+
+1. The challenger runs key generation and gives the public key to the attacker. The challenger keeps the private key.
+2. The attacker sends messages to the challenger, one at a time. For each message, the challenger signs it and returns the signature.
+3. The attacker outputs a message $m^*$ and a signature $\sigma^*$.
+4. The attacker wins if $\sigma^*$ is a valid signature on $m^*$ and $m^*$ was not one of the messages sent in step 2.
+
+Writing the definition as a game makes it precise. A security argument for a scheme has to show that every attacker playing this game, using any strategy, wins only with a very small probability.
+
+The probability can never be exactly zero, because the attacker can always guess. Against Alice's single-message scheme from chapter 1, an attacker who guesses a random 256-bit value wins if that value happens to hash to $y$. Security therefore means that the probability of winning is tiny unless the attacker does an infeasible amount of work. In practice this is stated using the bits of security from chapter 2. A scheme with 128 bits of security is one where winning the game needs about $2^{128}$ evaluations of $H$.
+
+## Applying the game to the one-bit scheme
+
+Let's play the game against the one-bit scheme. The attacker asks for a signature on some message $m$, which reduces to the bit 0, and receives $x_0$.
+
+The attacker now needs a signature on a different message. Half of all messages reduce to the bit 0, so the attacker picks any other message $m^*$ that reduces to 0 and submits $x_0$ as its signature. Verification accepts it, and the attacker wins after a single signing request without inverting $H$ at all.
+
+The problem is that two different messages reduce to the same value, which is a collision in the function that reduces messages. With only two possible values, collisions are trivial to find. This is the same weakness chapter 2 described for schemes that sign the hash of a message: a signature on $m$ is also a valid signature on any $m^*$ with the same hash. A real scheme hashes messages to hundreds of bits, and finding $m^*$ then requires breaking collision resistance.
+
+The informal argument in chapter 1 only considered an attacker trying to recover a secret value. That argument is correct as far as it goes: the attacker cannot find $x_1$ without finding a preimage of $H(x_1)$. The game also asks whether the attacker can win in any other way, and against the one-bit scheme they can.
+
+## One-time and many-time security
+
+The game above places no limit on the number of signing requests. A scheme that is secure in that game is said to have many-time security.
+
+The keys in chapter 1 are not meant to be used more than once. For these, the game is changed so that the attacker may make at most one signing request before producing a forgery. A scheme that is secure in this restricted game has one-time security.
+
+One-time security says nothing about what happens after a second signature. Chapter 1 showed that the one-bit scheme gives away both secret values once Alice has signed one message that reduces to 0 and one that reduces to 1. After that the attacker can sign anything. A scheme can be one-time secure and still be broken completely by a second signing request.
+
+This is why chapter 1 combined many one-time keys under a single public key, and why the signer has to make sure each one-time key signs at most one message. A many-time scheme built in that way is only secure if each one-time key is used in the one-time game and nothing more.
+
+## What the definition does not cover
+
+The game describes an honest signer who follows the scheme exactly, and an attacker who interacts with it only by requesting signatures. Several real attacks fall outside that description.
+
+- Attacks on the implementation, such as measuring the signer's timing or power consumption to learn secret values, are not part of the game. The game gives the attacker signatures, not access to the signing device.
+- The game assumes the signer behaves as the scheme specifies. A stateful signer from chapter 1 that reuses a one-time key after its counter is rolled back is not following the scheme, so the game says nothing about the result.
+- The game says nothing about whether the public key really belongs to the person the verifier thinks it does. That has to be established some other way, for example with a certificate.
+
+When a scheme is described as secure, the claim is that no attacker can win the game. Attacks outside the game have to be dealt with separately, in the implementation and in how the scheme is deployed.
+
+## What to remember
+
+- A signature scheme has key generation, signing and verification, and it must be correct: honestly produced signatures always verify.
+- The standard definition, EUF-CMA, lets the attacker request signatures on messages of their choice and counts any valid signature on a new message as a forgery.
+- The definition is written as a game. Security means every attacker wins with only a tiny probability unless they do an infeasible amount of work, measured in bits of security.
+- In the one-time game the attacker may make only one signing request. One-time security gives no guarantee about a second signature.
+- The game assumes an honest signer and covers only signatures as the attacker's source of information, so implementation attacks and key reuse lie outside it.
+
+## Checkpoint questions
+
+1. Why does the security definition allow the attacker to choose which messages get signed?
+2. Why does returning a signature the signer has already produced on the same message not count as a forgery?
+3. A forgery is on a random-looking message that no application would ever use. Why does the definition still count it?
+4. How does the attacker win the one-time game against the one-bit scheme, and which property of the message reduction is missing?
+5. A scheme has one-time security. What does that tell you about its security after two signatures?
+6. Why is an attack that measures the signer's power consumption not ruled out by the definition?

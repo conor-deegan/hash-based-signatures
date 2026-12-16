@@ -6,7 +6,9 @@ import React from "react";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
-import { Lattice } from "./lattice";
+import { HashChain } from "./diagrams/hash-chain";
+import { MerkleTree } from "./diagrams/merkle-tree";
+import { Hypertree } from "./diagrams/hypertree";
 
 function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
   return (
@@ -172,7 +174,9 @@ const components = {
   code: Code,
   pre: Pre,
   Table: Table,
-  Lattice: Lattice,
+  HashChain: HashChain,
+  MerkleTree: MerkleTree,
+  Hypertree: Hypertree,
 };
 
 export function CustomMDX(props: MDXRemoteProps) {

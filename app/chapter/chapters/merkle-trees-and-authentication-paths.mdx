@@ -1,0 +1,85 @@
+---
+title: 'Merkle trees and authentication paths'
+publishedAt: '2026-12-14'
+summary: 'Committing to many values with one root, and proving membership with a path.'
+chapter: '10'
+status: 'published'
+---
+
+Chapter 1 sketched how many one-time public keys can be combined into a single value by hashing them together in pairs. This chapter looks at that structure, the Merkle tree, in detail. It works for any list of values, so for now the values are just data.
+
+## Building the tree
+
+Start with eight values, $v_0$ to $v_7$. These are the leaves of the tree. Hash them in pairs: $v_0$ with $v_1$, $v_2$ with $v_3$, and so on. That gives four values, which are hashed in pairs again to give two, and those two are hashed together to give one value, the root.
+
+To talk about a particular node, we need names for positions in the tree. Throughout the course, a node's height is how many levels it sits above the leaves, so the leaves are at height 0 and the root of this tree is at height 3. Within each height, nodes are numbered from 0 on the left. We write $N_{h,i}$ for the node at height $h$ and index $i$.
+
+<MerkleTree height={3} positionLabels caption="A tree of height 3. Each node is labelled (height, index). The leaves are at height 0 and the root is node (3, 0)." />
+
+The leaves are the values themselves, $N_{0,i} = v_i$. Every other node is the hash of its two children, left child first:
+
+$$
+N_{h+1,i} = H(N_{h,2i} \| N_{h,2i+1})
+$$
+
+You can read this as: node $i$ at one height up is the hash of nodes $2i$ and $2i + 1$ below it. For example, $N_{1,2} = H(N_{0,4} \| N_{0,5})$. The order matters, because $H(a \| b)$ and $H(b \| a)$ are different values.
+
+A tree of height $h$ has $2^h$ leaves. The root is a single hash value, however many leaves there are.
+
+## Authentication paths
+
+Suppose a verifier knows only the root, and wants to check that $v_5$ is the value at position 5. To recompute the root, they need the other input to each hash on the way up. At each height that is the sibling of the node they have, the other child of the same parent:
+
+- At height 0, $v_5$ is hashed with its sibling $N_{0,4}$.
+- At height 1, the result $N_{1,2}$ is hashed with its sibling $N_{1,3}$.
+- At height 2, the result $N_{2,1}$ is hashed with its sibling $N_{2,0}$.
+
+These three sibling nodes are the authentication path for leaf 5. Given $v_5$, the index 5 and the path, the verifier hashes their way up the tree and checks that the result equals the root.
+
+<MerkleTree height={3} leaf={5} caption="Checking leaf 5. The authentication path is the three siblings; the verifier recomputes the nodes from leaf 5 up to the root." />
+
+The verifier also needs to know, at each height, whether their node is the left or the right child, so they put the two inputs in the right order. The index tells them. An even index is a left child and an odd index is a right child, and the parent's index is the child's index divided by 2, rounded down:
+
+| Height | Node the verifier has | Left or right | Next hash |
+| --- | --- | --- | --- |
+| 0 | $N_{0,5}$ | right (5 is odd) | $N_{1,2} = H(N_{0,4} \| N_{0,5})$ |
+| 1 | $N_{1,2}$ | left (2 is even) | $N_{2,1} = H(N_{1,2} \| N_{1,3})$ |
+| 2 | $N_{2,1}$ | right (1 is odd) | $N_{3,0} = H(N_{2,0} \| N_{2,1})$ |
+
+The path has one node per height, so a tree of height $h$ needs a path of $h$ nodes. With 32-byte hashes, a tree of a million leaves has height 20, and its authentication path is 20 values, or 640 bytes.
+
+## Why the path cannot lie
+
+An attacker wants to convince the verifier that some other value, $v'_5$, is at position 5. They can supply any path they like. The verifier hashes $v'_5$ up the tree with that path, and accepts if the result equals the root.
+
+To see why this is hard, follow the attacker's calculation up the tree next to the real one. We write $N'$ for the nodes the attacker's calculation produces. Each step hashes the current node together with a sibling from the path:
+
+| Height | Real calculation | Attacker's calculation |
+| --- | --- | --- |
+| 0 | $v_5$ | $v'_5$, which is different |
+| 1 | $N_{1,2} = H(N_{0,4} \| v_5)$ | $N'_{1,2} = H(\ldots \| v'_5)$ |
+| 2 | $N_{2,1} = H(N_{1,2} \| N_{1,3})$ | $N'_{2,1} = H(N'_{1,2} \| \ldots)$ |
+| 3 | root | must equal the root |
+
+The two calculations start with different values and must end with the same value. So at some step, the two results become equal for the first time. Suppose, for example, that $N'_{1,2}$ is still different from $N_{1,2}$, but $N'_{2,1}$ equals $N_{2,1}$. Then the attacker has two different inputs, one containing $N_{1,2}$ and one containing $N'_{1,2}$, that give the same hash. That is a collision in $H$.
+
+The same thing happens whichever step the results first become equal at. So a successful attacker has found a collision, and collision resistance rules this out. Once the root is published, no one can show a different value at any position. This property is called binding: the root binds every leaf.
+
+Collision resistance is the right property because the attacker may be the person who built the tree. Someone building a tree could search for a collision first, then put one of the colliding values in the tree and later reveal the other. As chapter 2 showed, that costs about $2^{n/2}$ hashes, so 128-bit security needs 256-bit hashes.
+
+## What to remember
+
+- A Merkle tree hashes a list of values in pairs, level by level, until one value, the root, remains.
+- Heights count up from 0 at the leaves, and indices count from 0 on the left. Node $i$ at height $h + 1$ is the hash of nodes $2i$ and $2i + 1$ at height $h$.
+- The authentication path for a leaf is the sibling at each height. With the leaf, its index and the path, a verifier recomputes the root. The index says which side each sibling goes on.
+- A tree of height $h$ has $2^h$ leaves and paths of $h$ nodes.
+- Showing a false value at any position requires a collision in $H$, so the root binds every leaf.
+
+## Checkpoint questions
+
+1. Which nodes are in the authentication path for leaf 2 in a tree of height 3?
+2. Work out, for leaf 6, whether the verifier's node is the left or the right child at each height.
+3. Why does the verifier need the leaf's index as well as the path?
+4. How many nodes are in an authentication path for a tree with 1,024 leaves?
+5. An attacker presents a different value for leaf 5, with a path that leads to the correct root. Why must they have found a collision?
+6. Why is collision resistance needed here, rather than only second preimage resistance?

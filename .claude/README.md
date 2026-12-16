@@ -87,10 +87,9 @@ hooks pick it up with no further wiring. Errors block; warnings inform.
 | PostToolUse | `Edit`, `Write` on a chapter | Lints the file; errors come straight back to Claude to fix in the same turn. Records the path for the Stop hook |
 | Stop | end of turn | Re-checks chapters edited this session for unsourced claims and style errors; blocks the turn if any remain |
 
-The Stop hook only looks at chapters edited in the current session. Chapters that
-predate the sourcing convention are left alone, so the harness does not deadlock
-on 40 files of history. It gives up after three blocks so a genuinely stuck turn
-can still end.
+The Stop hook only looks at chapters edited in the current session, so a chapter
+nobody touched this session never blocks a turn. It gives up after three blocks
+so a genuinely stuck turn can still end.
 
 Session bookkeeping lives in `.claude/.session-edits/` and is gitignored. Clear it
 with `just clean-session`.
@@ -106,7 +105,7 @@ Change a rule here and in `scripts/lint-prose.mjs`, not anywhere else.
 ```bash
 just check                                        # everything
 just lint                                         # prose, all chapters
-just lint app/chapter/chapters/what-is-a-lattice.mdx
+just lint app/chapter/chapters/hash-chains.mdx
 just lint-strict                                  # warnings fail too
 just sources                                      # unsourced claims
 just next                                         # next unpublished chapter

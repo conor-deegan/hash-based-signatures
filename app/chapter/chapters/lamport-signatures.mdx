@@ -1,0 +1,120 @@
+---
+title: 'Lamport signatures'
+publishedAt: '2026-12-14'
+summary: 'Two secrets per message bit, and signing by revealing one of each pair.'
+chapter: '5'
+status: 'published'
+sources:
+  - lamport79: https://lamport.azurewebsites.net/pubs/pubs.html#dig-sig
+---
+
+Chapter 1 showed how Alice can sign a message that has been reduced to a single bit. She keeps two secret values, $x_0$ and $x_1$, publishes their hashes, and reveals $x_0$ or $x_1$ depending on the bit. The Lamport signature scheme extends this to messages of any length by applying the same idea to every bit of a hash of the message.
+
+The scheme is named after Leslie Lamport, who proposed it around 1975 and described it in a 1979 technical report. {/* src:lamport79 */}
+
+## From one bit to many bits
+
+Real messages have far more than one bit, and they come in all lengths. So Alice first hashes the message to get a fixed-length bit string,
+
+$$
+d = H(m)
+$$
+
+called the message digest. If $H$ has 256-bit outputs, every message, however long, gives a 256-bit digest. Alice then signs the digest instead of the message.
+
+To sign the digest, Alice uses the one-bit scheme once for every bit. For each bit position she has a pair of secret values, one for the bit 0 and one for the bit 1. She reveals whichever one matches the bit of the digest in that position.
+
+We write $n$ for the number of bits in the digest and number the bit positions from 1 to $n$. The digest's bits are $d_1, d_2, \ldots, d_n$, each of which is 0 or 1.
+
+## Key generation
+
+For every bit position $i$ from 1 to $n$, Alice creates two secret values. She will reveal $x_{i,0}$ if bit $i$ of the digest is 0, and $x_{i,1}$ if it is 1. You can read $x_{i,b}$ as "the secret value for position $i$ and bit value $b$". She generates them at random, or derives them from a seed as in chapter 4.
+
+She then hashes each secret value to get the matching public value:
+
+$$
+y_{i,b} = H(x_{i,b})
+$$
+
+Her private key is all $2n$ secret values, and her public key is all $2n$ public values. Laid out as a table, with one row per bit position, a key for a 4-bit digest looks like this:
+
+| Position $i$ | Secret for bit 0 | Secret for bit 1 | Public for bit 0 | Public for bit 1 |
+| --- | --- | --- | --- | --- |
+| 1 | $x_{1,0}$ | $x_{1,1}$ | $y_{1,0}$ | $y_{1,1}$ |
+| 2 | $x_{2,0}$ | $x_{2,1}$ | $y_{2,0}$ | $y_{2,1}$ |
+| 3 | $x_{3,0}$ | $x_{3,1}$ | $y_{3,0}$ | $y_{3,1}$ |
+| 4 | $x_{4,0}$ | $x_{4,1}$ | $y_{4,0}$ | $y_{4,1}$ |
+
+## Signing and verification
+
+To sign a message $m$, Alice computes the digest $d = H(m)$. Then, for each position $i$, she looks at the bit $d_i$ and takes the secret value $x_{i,d_i}$ from that row of her private key. The signature is the list of these $n$ values, one from each row:
+
+$$
+\sigma = (x_{1,d_1}, x_{2,d_2}, \ldots, x_{n,d_n})
+$$
+
+To verify a signature $\sigma$ on $m$, the verifier also computes $d = H(m)$. For each position $i$, they hash the $i$-th value in the signature and check that the result equals $y_{i,d_i}$, the public value for that position and that bit. The signature is accepted only if all $n$ checks pass.
+
+The verifier never needs to know which secret values were not revealed. They only need the public key, the message and the signature.
+
+## A worked example
+
+Let's follow a signature through with a 4-bit digest. A real digest has hundreds of bits, and 4 bits would offer no security at all, but the steps are the same.
+
+Suppose Alice wants to sign a message $m$, and $H(m)$ gives the digest $1011$. So $d_1 = 1$, $d_2 = 0$, $d_3 = 1$ and $d_4 = 1$. For each position, Alice reveals the secret for the digest's bit, and the verifier checks it against the matching public value:
+
+| Position $i$ | Digest bit $d_i$ | Alice reveals | Verifier checks |
+| --- | --- | --- | --- |
+| 1 | 1 | $x_{1,1}$ | $H(x_{1,1}) = y_{1,1}$ |
+| 2 | 0 | $x_{2,0}$ | $H(x_{2,0}) = y_{2,0}$ |
+| 3 | 1 | $x_{3,1}$ | $H(x_{3,1}) = y_{3,1}$ |
+| 4 | 1 | $x_{4,1}$ | $H(x_{4,1}) = y_{4,1}$ |
+
+The signature is $\sigma = (x_{1,1}, x_{2,0}, x_{3,1}, x_{4,1})$. After signing, half of Alice's secret values are public: one from each row. The other half, $x_{1,0}$, $x_{2,1}$, $x_{3,0}$ and $x_{4,0}$, have never been revealed.
+
+A message with a different digest needs a different combination. If Alice signed a message with digest $1001$ instead, she would reveal $x_{3,0}$ in place of $x_{3,1}$ and keep everything else the same.
+
+## Why it is secure for one signature
+
+Chapter 3 defined one-time security with a game. The attacker sees the public key, asks Alice to sign one message $m$ of their choice, and then tries to produce a valid signature on any different message $m^*$. There are two ways the attacker could try to win.
+
+**Reusing the signature.** If $m^*$ has the same digest as $m$, the signature on $m$ is also a valid signature on $m^*$, because verification only looks at the digest. Finding two different messages with the same digest means finding a collision in $H$.
+
+Because the attacker gets to choose $m$, they can search for any pair of messages with the same digest before asking for a signature. That is a collision search, not a search for a second message matching a fixed one, so the relevant property is collision resistance. As chapter 2 showed, the birthday attack finds a collision in an $n$-bit hash after about $2^{n/2}$ evaluations. This is why a Lamport signature with 128 bits of security uses a 256-bit digest.
+
+**Signing a different digest.** If $m^*$ has a different digest, it differs from $d$ in at least one position, say position $i$. A signature on $m^*$ needs the secret value for the other bit at position $i$, which Alice never revealed. All the attacker knows about it is its public value, so producing it means finding an input that hashes to that public value. That is a preimage, which preimage resistance rules out.
+
+The revealed values do not help with this. Each secret value was generated independently, so learning $x_{i,1}$ tells the attacker nothing about $x_{i,0}$. If the secret values are derived from a seed, chapter 4 showed that a PRF keeps this true.
+
+So a forgery after one signature requires either a collision in the message hash or a preimage of one of the unrevealed public values. This is an informal argument rather than a proof, but it identifies the two properties the scheme depends on.
+
+## The cost of a Lamport signature
+
+With a 256-bit digest and 32-byte secret and public values, the sizes are:
+
+| | Number of 32-byte values | Size |
+| --- | --- | --- |
+| Private key | 512 | 16 KiB, or a 32-byte seed |
+| Public key | 512 | 16 KiB |
+| Signature | 256 | 8 KiB |
+
+The computation is light. Key generation hashes each of the 512 secret values once. Signing hashes the message and then just looks up 256 stored or derived values. Verification hashes the message and the 256 revealed values.
+
+The sizes are the main cost. An 8 KiB signature and a 16 KiB public key are large compared with the signatures most protocols are designed around, and the key can sign only one message.
+
+## What to remember
+
+- A Lamport signature signs the digest $d = H(m)$ by applying the one-bit scheme to every bit: two secret values per bit position, with the digest's bit choosing which one to reveal.
+- The public key is the hashes of all $2n$ secret values. A signature reveals $n$ of them, and the verifier hashes each one and compares it with the matching public value.
+- Forging after one signature requires either a collision in the message hash or a preimage of an unrevealed public value.
+- Because the attacker chooses the message to be signed, the message hash must be collision resistant, so a 256-bit digest gives about 128 bits of security.
+- With a 256-bit digest and 32-byte values, a signature is 8 KiB and a public key is 16 KiB.
+
+## Checkpoint questions
+
+1. Why does Alice sign the digest $H(m)$ instead of the message itself?
+2. In the worked example, which secret values remain unrevealed after Alice signs the digest $1011$?
+3. Which values change in the signature if the digest is $0011$ instead of $1011$?
+4. Why does the message hash need collision resistance rather than only second preimage resistance?
+5. An attacker has seen a signature and wants to sign a message whose digest differs in one bit. What do they have to find?
+6. How large would the public key and signature be with a 384-bit digest and 48-byte values?

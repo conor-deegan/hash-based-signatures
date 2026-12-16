@@ -28,9 +28,9 @@ export async function GET() {
   const rssFeed = `<?xml version="1.0" encoding="UTF-8" ?>
   <rss version="2.0">
     <channel>
-        <title>Learn Lattice Cryptography</title>
+        <title>Learn Hash-Based Signatures</title>
         <link>${baseUrl}</link>
-        <description>Learning Lattice Cryptography</description>
+        <description>Learning Hash-Based Signatures</description>
         ${itemsXml}
     </channel>
   </rss>`;
