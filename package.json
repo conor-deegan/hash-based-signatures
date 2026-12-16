@@ -1,5 +1,5 @@
 {
-  "name": "lattice-cryptography",
+  "name": "hash-based-signatures",
   "version": "0.1.0",
   "private": true,
   "scripts": {

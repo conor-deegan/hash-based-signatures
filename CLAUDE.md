@@ -1,19 +1,67 @@
 @AGENTS.md
 
-# Lattice Cryptography for Applied Cryptographers
+# Hash-Based Signatures for Applied Cryptographers
 
-A web-first course teaching the maths behind lattice cryptography. Next.js site,
-chapters written as MDX.
+A web-first course teaching hash-based signatures from first principles. Next.js
+site, chapters written as MDX.
 
 ## Who the reader is
 
 An applied cryptographer, protocol engineer, software engineer or security
 engineer. Comfortable with code, APIs, protocols and basic cryptographic ideas.
-Not necessarily comfortable with mathematical notation.
+Not necessarily comfortable with mathematical notation or security definitions.
 
-The goal is to teach the maths from first principles, accurately, without hiding
-complexity. A chapter should read like a careful engineer explaining maths to
-another engineer, not like an academic textbook.
+The goal is to teach hash-based signatures from first principles, accurately,
+without hiding complexity: how each construction works, why it is secure, what it
+relies on and where its limits come from. A chapter should read like an
+experienced engineer explaining something they understand well to a colleague:
+plain, natural technical English, precise and rigorous, with nothing dressed up.
+No punchy lines, extended metaphors, rhetorical contrasts or editorial
+commentary. The quality should come from the explanations; the prose should go
+unnoticed. The course exists to teach the reader: build arguments from intuition
+and small concrete examples first, and keep only the maths needed to see why a
+result holds. The full voice guide, with examples, is `.claude/rules/chapter-prose.md`.
+
+## Scope: signatures, with the hash function as a black box
+
+This is a course about hash-based **signatures**: one-time and few-time
+signatures, hash chains, Merkle trees, the stateful schemes (XMSS, LMS) and the
+stateless SLH-DSA. It is not a course about how hash functions work.
+
+- One early chapter gives a rough overview of hash functions: the security
+  properties the schemes rely on, generic attack costs, and which concrete
+  functions (SHA-2, SHA-3, SHAKE) the standards plug in. That is the only place
+  hash function design is discussed.
+- Everywhere else, treat the hash function as a black box with stated
+  properties. Say which property a construction needs (preimage resistance,
+  second preimage resistance, collision resistance, behaving like a PRF) and
+  why, never how the function achieves it.
+- Do not explain compression functions, Merkle-Damgård, sponges, rounds or
+  padding. Name the instantiation a standard uses when it matters, and move on.
+- The exception is a detail of a concrete hash function that changes a scheme's
+  design or security, such as why a standard wraps SHA-2 in a particular mode.
+  Explain only that detail, only where it matters.
+
+## Why hash-based signatures
+
+Quantum computers are one reason to use hash-based signatures, not the reason.
+AI-assisted cryptanalysis matters just as much to this course. The motivation is
+that hash-based signatures rest on the fewest and least structured assumptions,
+which is the strongest position against any attacker who gets better at
+exploiting structure, quantum or AI-assisted.
+
+- Mention quantum attacks briefly where they are relevant. Do not build a
+  chapter's motivation on them.
+- Lead with hash-based signatures themselves. Comparisons with RSA, ECDSA or
+  other schemes belong together in one place, after the reader has seen the
+  construction, not in a chapter's opening.
+- Do not lean on NIST or other standards bodies as the reason to care. Cite a
+  standard for what it specifies, not as motivation.
+- Keep document numbers (RFC 8391, FIPS 205, SP 800-208) out of the prose unless
+  the reader needs them. Name the scheme, say what it is, and put the document in
+  the `{/* src:id */}` marker.
+- Do not claim that a specific AI attack exists, or that a scheme withstands
+  one, without a primary source.
 
 ## Where things live
 
@@ -22,7 +70,7 @@ another engineer, not like an academic textbook.
 | `app/chapter/chapters/*.mdx` | The chapters. Filename is the URL slug. |
 | `app/chapter/parts.ts` | Part titles and their inclusive chapter-number ranges. |
 | `app/chapter/utils.ts` | Frontmatter parser and chapter loader. |
-| `app/components/lattice.tsx` | The `<Lattice>` diagram component. |
+| `app/components/diagrams/` | `<HashChain>`, `<MerkleTree>`, `<Hypertree>` diagram components. |
 | `app/components/mdx.tsx` | Which components MDX can use. |
 | `scripts/lint-prose.mjs` | Style linter. Runs automatically after every edit. |
 | `scripts/check-sources.mjs` | Unsourced-claim checker. Runs before a turn ends. |
@@ -30,8 +78,8 @@ another engineer, not like an academic textbook.
 | `.claude/rules/` | The full style guide, loaded per file path. |
 | `.claude/skills/` | Procedures: write, refine, fact-check a chapter. |
 
-Course state: 48 chapters across 12 Parts. Chapters 1 to 7 published, 8 and 9
-drafted, the rest are one-paragraph stubs waiting to be written.
+Course state: 28 chapters across 7 Parts, all one-paragraph stubs in `draft`
+waiting to be written. Each stub's paragraph is the agreed scope for that chapter.
 
 ## Commands
 
@@ -61,10 +109,11 @@ any edit. The full guide is in `.claude/rules/`.
   "one might ask", "in essence", "mathematically speaking", "at a high level",
   "shape of", "load-bearing".
 - **No signposting or foreshadowing.** Never tell the reader something will
-  matter later, and never narrate the course's structure: "the rest of the
+  matter later, and never narrate the course's structure (the one exception: the
+  first chapter says once that it is an overview): "the rest of the
   course", "what we need next", "this will be important", "as we will see", "we
   will come back to this". State the point and move on. Back-references
-  ("using the norm from chapter 2") are fine and encouraged.
+  ("using the hash chain notation from chapter 2") are fine and encouraged.
 - **Maths notation:** `$...$` inline, `$$...$$` displayed, `\{...\}` for sets,
   `\|x\|` for norms, `\|x\|_\infty` for the infinity norm, `\leq` not `<=`,
   `$x_1$` not `$x1$`.
@@ -76,13 +125,13 @@ any edit. The full guide is in `.claude/rules/`.
 
 ```yaml
 ---
-title: 'Vectors, length, and bounds'
-publishedAt: '2026-05-14'
-summary: 'Vectors, norms, and what cryptographers mean by short.'
-chapter: '2'
+title: 'Hash chains'
+publishedAt: '2026-12-14'
+summary: 'Repeated hashing, and how revealing a point on a chain signs a number.'
+chapter: '4'
 status: 'draft'
 sources:
-  - fips203: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+  - fips205: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf
 ---
 ```
 
@@ -100,8 +149,8 @@ chapter body must trace to a primary source.
 
 It must be an MDX comment. `<!-- -->` breaks the MDX 3 build.
 
-Maths with numbers in it is not a claim. `$q = 3329$` in a worked example needs
-no source; "ML-KEM uses q = 3329" does.
+Maths with numbers in it is not a claim. `$n = 16$` in a worked example needs no
+source; "SLH-DSA-SHA2-128s uses n = 16" does.
 
 If a claim cannot be verified against a primary source, mark it
 `{/* unsourced: <reason> */}` and tell the user. Never quietly delete or soften

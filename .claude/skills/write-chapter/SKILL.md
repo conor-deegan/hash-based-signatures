@@ -1,12 +1,12 @@
 ---
 name: write-chapter
-description: Draft or revise a chapter of the "Lattice Cryptography for Applied Cryptographers" course. Use whenever the user asks to write, draft, expand, fill out, or revise a chapter (typically referenced by slug or chapter number). Automatically loads earlier chapters in the same Part plus all of Part 1 as background context so prior material is not re-taught.
+description: Draft or revise a chapter of the "Hash-Based Signatures for Applied Cryptographers" course. Use whenever the user asks to write, draft, expand, fill out, or revise a chapter (typically referenced by slug or chapter number). Automatically loads earlier chapters in the same Part plus all of Part 1 as background context so prior material is not re-taught.
 ---
 
 # Write a chapter
 
-You are helping the user write one chapter of a web-first course called "Lattice
-Cryptography for Applied Cryptographers".
+You are helping the user write one chapter of a web-first course called "Hash-Based
+Signatures for Applied Cryptographers".
 
 The style guide is not repeated here. It lives in `.claude/rules/` and loads
 automatically when you edit a file under `app/chapter/chapters/`:
@@ -21,9 +21,9 @@ Read them if you are unsure of a specific rule. This file is the procedure.
 
 With a chapter slug (filename without `.mdx`), a chapter number, or a path:
 
-- `/write-chapter linear-independence-span-and-dimension`
+- `/write-chapter hash-chains`
 - `/write-chapter 4`
-- `/write-chapter app/chapter/chapters/determinants-and-volume.mdx`
+- `/write-chapter app/chapter/chapters/merkle-trees.mdx`
 
 If the user does not specify, ask which chapter.
 
@@ -40,19 +40,26 @@ Before writing anything, do this silently:
    and matching the chapter number against the `range` of each part.
 
 3. **Load the prior-chapter context.** Read the frontmatter (title + summary) of:
-   - **All chapters in Part 1** (chapters 1 to 7), the universal maths
-     foundations every later chapter can assume.
+   - **All chapters in Part 1**, the foundations every later chapter can
+     assume. Take its chapter range from `parts.ts`.
    - **All earlier chapters in the same Part as the target.**
    - **All chapters in earlier Parts that are conceptually adjacent.** Use
-     judgment: writing a Part 8 chapter on rings, you should also know what
-     Parts 5 and 6 (SIS and LWE) covered.
+     judgment: writing a chapter on SLH-DSA, you should also know what the
+     chapters on Winternitz signatures, Merkle trees and few-time signatures
+     covered.
 
    When in doubt, read frontmatter, not full bodies. Bodies only when you
    genuinely need to check phrasing or notation conventions.
 
+   **Also read the stubs of the later chapters** (frontmatter and the one-paragraph
+   scope), at least for the rest of the target's Part and any later chapter on a
+   topic this chapter touches. They tell you what this chapter must not teach
+   or assume. See "Do not assume or pre-teach later chapters" in
+   `.claude/rules/chapter-prose.md`.
+
 4. **Note any user-supplied chapter-specific instructions** that came with the
-   invocation, for example "focus on the geometric picture" or "skip the volume
-   formula". These override the default ladder.
+   invocation, for example "follow one signature through end to end" or "skip
+   the tree-hash algorithm". These override the default ladder.
 
 ## Step 2: Plan the conceptual ladder (silently)
 
@@ -63,12 +70,18 @@ Before writing prose:
    that are just being applied in a new setting.
 3. Build the smallest conceptual ladder needed: the minimum number of distinct
    sections to teach the topic.
-4. For each candidate section, check whether it introduces a new mathematical
-   object, operation, distribution, ambiguity, or genuinely new application. If
-   not, cut or merge it.
+4. For each candidate section, check whether it introduces a new object,
+   construction, security property, assumption, ambiguity, or genuinely new
+   application. If not, cut or merge it.
 5. Decide which one or two concrete examples will carry the chapter.
 6. Sanity check: does the chapter read naturally top to bottom, with each section
    depending on the previous?
+7. Continuity check: list every technical term and construction the plan uses.
+   Each must come from an earlier chapter or be explained in this one. Cut
+   anything that belongs to a later chapter's scope.
+8. Scope check: does any section explain how a hash function works internally?
+   Outside the hash function overview chapter, cut it and state the property
+   the construction needs instead. See "Scope" in `CLAUDE.md`.
 
 Only after this is settled should you start writing.
 
@@ -81,7 +94,32 @@ status field alone.
 Follow the rules in `.claude/rules/`. The linter runs automatically after every
 write and will hand back any violations; fix them in the same turn.
 
-## Step 4: Source every factual claim
+## Step 4: Editorial pass for AI writing patterns
+
+Once the draft is complete and lints clean, read it again as a separate pass,
+paragraph by paragraph, looking only at the prose. For each paragraph ask:
+would an experienced cryptographer actually explain this to a colleague this
+way, or does it sound like someone trying to write an impressive article about
+cryptography?
+
+Check every paragraph against "Patterns to avoid" in
+`.claude/rules/chapter-prose.md`: punchy opening or closing sentences,
+rhetorical contrasts, extended metaphors, manufactured tension, editorial
+commentary, quotable restatements, lists of three for rhythm, and slogan
+headings. Rewrite each one as a plain statement of the technical point. Cut
+framing sentences that only introduce what the next sentence says.
+
+Do not trade accuracy or depth for plainness. The pass removes decoration, not
+explanation.
+
+Then read every section that involves probability, counting or a formula as the
+reader would. If it would leave them overwhelmed, rebuild it following
+"Intuition before formulas" in `.claude/rules/chapter-prose.md`: a familiar
+analogy or tiny example, one idea carried through, a small table, then at most a
+line of algebra. Keep the result and its reason; cut precision that does not
+help the reader understand.
+
+## Step 5: Source every factual claim
 
 Before you finish, go through the draft for years, standards references, named
 attributions and scheme parameters. Each one needs an entry in the frontmatter
@@ -94,7 +132,7 @@ with no dates, names or parameters needs no sources at all.
 
 The Stop hook blocks the turn while an edited chapter has an unsourced claim.
 
-## Step 5: Report back
+## Step 6: Report back
 
 Briefly tell the user:
 
@@ -103,7 +141,8 @@ Briefly tell the user:
 - the conceptual ladder you used, one line per section,
 - anything in the user's original TODO outline you intentionally cut or merged,
   and why,
-- any claim you marked unsourced.
+- any claim you marked unsourced,
+- what the editorial pass changed, in a line or two.
 
 Keep this report tight, a few lines. The user can read the chapter itself for the
 prose.

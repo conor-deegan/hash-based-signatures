@@ -55,6 +55,11 @@ if (argv.includes("--summary")) {
   process.exit(0);
 }
 
+if (!chapters.length) {
+  console.log("No chapters yet. Add one to app/chapter/chapters/ and a Part for it in app/chapter/parts.ts.");
+  process.exit(0);
+}
+
 if (!todo.length) {
   console.log("Nothing outstanding. Every chapter is published.");
   process.exit(0);

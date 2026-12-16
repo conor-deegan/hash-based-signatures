@@ -23,12 +23,15 @@ The last four are enforced by the linter and will come back as errors.
 
 - Explain each term before or immediately after the equation.
 - Explain what the equation is checking, measuring, sampling, or defining.
-- Give a toy example with numbers where helpful.
+- Give a toy example with numbers where helpful, and prefer a small table of
+  concrete values to a general formula when showing how something grows.
+- Keep only the maths the reader needs to see why a result holds. See
+  "Intuition before formulas" in `chapter-prose.md`.
 - Do not just restate the equation in words.
 - Do not introduce symbols before explaining what they mean.
 - Avoid repeating an equation unless the second use adds a new point.
-- If the same notation appears with scalars, vectors, and matrices, be clear
-  about which object is being sampled.
+- If the same symbol could mean a single value or a list of values, such as one
+  hash output or a whole chain, be clear which is meant.
 
 ## Accuracy rules
 
@@ -40,21 +43,25 @@ Do not blur "the object" with "a way of writing the object".
 
 Worked examples of the distinction:
 
-- A vector is not literally a point. A vector can be drawn as an arrow from the
-  origin, and the endpoint of that arrow is a point. Once an origin is fixed,
-  many texts identify vectors with points, but that shortcut should be stated
-  clearly.
-- A coefficient is one entry of a vector. The largest absolute coefficient across
-  the vector is the infinity norm.
-- A residue modulo $q$ may be represented in different ways. For example, modulo
-  $17$, the signed value $-1$ may be represented as $16$.
+- A hash output is a fixed-length bit string. The same value can be written as
+  bytes, as hex, as an integer, or split into base-$w$ digits. Say which reading
+  is in use whenever the construction depends on it, for example when a digest
+  is cut into Winternitz digits.
+- A hash function is not a random oracle. A proof in the random oracle model
+  treats it as one; say so when an argument relies on that model.
+- A bound and an estimate are different statements. "At most $q^2 / 2^{n+1}$"
+  is a bound; "about $2^{n/2}$ evaluations to find a collision" is an estimate of
+  attack cost. Do not present one as the other.
+- Tree positions need a convention. State whether heights count from the leaves
+  or the root, and whether indices start at $0$ or $1$, before using them.
 
 If there is a possible ambiguity, explain it directly in one or two sentences.
 
 If a term has both an informal and formal meaning, give both.
 
 Do not imply that two distributions are interchangeable just because they have
-similar shapes or output ranges.
+similar output ranges. A truncated or reduced hash output is not automatically
+uniform over the smaller range; say what makes it so, or that it is assumed.
 
 ## Notation table
 

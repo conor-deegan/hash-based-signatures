@@ -1,0 +1,131 @@
+---
+title: 'Hash functions as a black box'
+publishedAt: '2026-12-14'
+summary: 'The properties every scheme in this course relies on, and the concrete functions standards plug in.'
+chapter: '2'
+status: 'published'
+sources:
+  - fips180: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+  - fips202: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+  - fips205: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf
+  - grover96: https://arxiv.org/abs/quant-ph/9605043
+  - zalka97: https://arxiv.org/abs/quant-ph/9711070
+  - bht97: https://arxiv.org/abs/quant-ph/9705002
+  - shattered: https://shattered.io/
+---
+
+Every construction in this course is built from a cryptographic hash function, which we write as $H$. Chapter 1 introduced one of its security properties, preimage resistance. This chapter defines it more carefully, along with two more, second preimage resistance and collision resistance. It works out how much effort a generic attack on each of them takes, and describes the concrete hash functions that standardised schemes use.
+
+## What a hash function does
+
+A hash function takes an input of any length and produces an output of a fixed length. We write this as
+
+$$
+H : \{0,1\}^* \to \{0,1\}^n
+$$
+
+You can read this as: $H$ maps a bit string of any length to a bit string of exactly $n$ bits. The set $\{0,1\}^*$ contains every finite bit string, and $\{0,1\}^n$ contains every string of $n$ bits. The output is called the hash value or digest. For SHA-256, $n = 256$, so every output is 256 bits, or 32 bytes, whatever the length of the input. {/* src:fips180 */}
+
+$H$ is public and deterministic. Anyone can compute it, and the same input always produces the same output. There is no key involved, so the security of $H$ comes entirely from how hard it is to solve certain problems about its outputs. Three of those problems matter for signatures.
+
+## Preimage resistance
+
+Suppose an attacker is given an output $y$, computed as $y = H(x)$ for some input $x$ that the attacker does not know. Finding any input $x'$ with $H(x') = y$ is called finding a preimage of $y$. The input $x'$ does not have to be the original $x$; any input that hashes to $y$ will do. A hash function is preimage resistant if finding a preimage is infeasible.
+
+This is the property the single-message signature in chapter 1 relied on. Alice's public key was $y = H(x)$, and forging her signature meant finding an input that hashes to $y$.
+
+The simplest attack is to try inputs until one of them hashes to $y$. Suppose the outputs of $H$ behave like uniformly random $n$-bit strings. This is an idealisation, but well-designed hash functions are built to approximate it. Then each attempt hits $y$ with probability $2^{-n}$, and the attacker needs about $2^n$ attempts on average.
+
+This is a generic attack: it uses $H$ only by evaluating it, so it works against any hash function with an $n$-bit output. To see the numbers on a small scale, take SHA-256 and keep only the first 16 bits of its output. This toy hash, with $n = 16$, is far too short to be secure, and finding a preimage for one of its outputs by trial takes about $2^{16} = 65{,}536$ attempts on average. For $n = 256$, the same attack needs about $2^{256}$ attempts, which is not a feasible amount of computation. {/* src:fips180 */}
+
+## Second preimage resistance
+
+In a second preimage attack, the attacker is given an input $x$ itself, not just its hash, and must find a different input $x' \neq x$ with $H(x') = H(x)$. A hash function is second preimage resistant if this is infeasible.
+
+The attacker has more information here than in a preimage attack, which is why it is treated as a separate property. The situation arises often in hash-based signatures, because signing reveals secret values. Once Alice has revealed a secret value $x$, an attacker knows both $x$ and $H(x)$, so security arguments for these schemes have to consider attackers who see inputs as well as outputs.
+
+The generic attack is the same as for preimages: try inputs other than $x$ until one hashes to $H(x)$. Knowing $x$ does not help a generic attacker, so the cost is again about $2^n$ evaluations.
+
+## Collision resistance
+
+A collision is a pair of different inputs $x \neq x'$ with $H(x) = H(x')$. A hash function is collision resistant if finding any collision is infeasible. Unlike the previous two properties, there is no target: the attacker may choose both inputs, and any colliding pair counts.
+
+Collisions always exist. $H$ maps infinitely many inputs to $2^n$ outputs, so each output is shared by many inputs. Collision resistance does not say that collisions are absent, only that they are infeasible to find. Collisions matter whenever a scheme signs the hash of a message rather than the message itself, as most signature schemes do. If $H(m) = H(m')$, a signature on $m$ is also a signature on $m'$.
+
+### The birthday attack
+
+The generic attack on collision resistance is to compute $H$ on many different inputs, store the outputs, and look for any two that are equal. This needs far fewer evaluations than a preimage search, and the reason is easiest to see with birthdays.
+
+In a group of 23 people, the probability that two of them share a birthday is just over 50%. This can seem too high, because if you ask whether anyone shares your own birthday, 23 people give you only 22 chances out of 365. But the question is whether any two people share a birthday, and 23 people can be paired up in 253 different ways. Each of those pairs is a chance for a match.
+
+Finding a preimage is like asking whether anyone shares your birthday: every attempt has to match one fixed target. Finding a collision is like asking whether any two people share a birthday: every pair of outputs is a chance for a match. The number of pairs grows much faster than the number of outputs. Here is how it grows:
+
+| Outputs computed | Pairs of outputs |
+| --- | --- |
+| 4 | 6 |
+| 16 | 120 |
+| 64 | 2,016 |
+| 256 | 32,640 |
+| 362 | 65,341 |
+
+To count the pairs, note that each output can be paired with every other output, and that this counts each pair twice. So $q$ outputs give $q(q-1)/2$ pairs, which is roughly $q^2/2$. Doubling the number of outputs roughly quadruples the number of pairs.
+
+Now take the 16-bit toy hash from earlier, which has 65,536 possible outputs. If its outputs behave like random values, any one pair has a 1 in 65,536 chance of being equal. Once there are about 65,536 pairs, we expect one of them to be a collision, and from the table that takes only about 362 outputs. A preimage search needs about 65,536 attempts.
+
+The same argument works for any output length. An $n$-bit hash has $2^n$ possible outputs, so a collision becomes likely once there are about $2^n$ pairs. Since $q$ outputs give roughly $q^2/2$ pairs, this takes $q$ of about $2^{n/2}$ outputs, because $2^{n/2} \times 2^{n/2} = 2^n$. This is an estimate rather than an exact figure, but the exact answer differs from it only by a small constant factor.
+
+As a result, a hash function with $n$-bit outputs offers at most $n/2$ bits of security against collisions. Here, $k$ bits of security means that the best attack costs about $2^k$ evaluations of $H$. SHA-256 therefore offers about 128 bits of security against collisions and about 256 bits against preimages. A scheme whose security does not depend on collision resistance can use outputs half as long as one that does, for the same generic attack cost. {/* src:fips180 */}
+
+Collision resistance is the most demanding of the three properties. If an attacker could find second preimages, they could find a collision by picking any $x$ and finding a second preimage for it. So a collision resistant hash function is also second preimage resistant, but the reverse does not hold.
+
+| Property | Attacker is given | Attacker must find | Generic cost |
+| --- | --- | --- | --- |
+| Preimage resistance | An output $y$ | Any $x'$ with $H(x') = y$ | About $2^n$ |
+| Second preimage resistance | An input $x$ | Any $x' \neq x$ with $H(x') = H(x)$ | About $2^n$ |
+| Collision resistance | Nothing | Any $x \neq x'$ with $H(x) = H(x')$ | About $2^{n/2}$ |
+
+## Quantum attacks
+
+A quantum computer reduces some of these costs, though far less than it reduces the cost of factoring or discrete logarithms. Grover's algorithm can find a preimage using about $2^{n/2}$ evaluations of $H$, instead of about $2^n$. The same applies to second preimages. {/* src:grover96 */}
+
+The evaluations in Grover's algorithm have to be carried out one after another. Splitting the search across $K$ quantum computers reduces the running time by a factor of only about $\sqrt{K}$, so the practical speed-up is smaller than the $2^{n/2}$ figure suggests. {/* src:zalka97 */}
+
+For collisions, the best known quantum algorithm needs about $2^{n/3}$ evaluations of $H$, but it also needs a quantum memory of about the same size. {/* src:bht97 */}
+
+## Generic attacks and real hash functions
+
+The attack costs above are for generic attacks, which treat $H$ as an unknown function. A real hash function has a specific internal design, and an attack that exploits that design can do better than the generic cost. Cryptanalysts, including those working with AI-assisted techniques, look for exactly this kind of attack. A hash function is considered secure for a given property as long as no attack meaningfully better than the generic one is known.
+
+SHA-1 is the standard example of a hash function that failed this test. It has a 160-bit output, so a generic collision search costs about $2^{80}$ evaluations. In 2017, researchers at CWI Amsterdam and Google published the first real SHA-1 collision. Finding it took roughly nine quintillion SHA-1 computations, about $2^{63}$, using an attack that exploits the structure of SHA-1. {/* src:fips180 */} {/* src:shattered */}
+
+## Hash functions used in practice
+
+The standardised hash-based signature schemes use hash functions from two families.
+
+The SHA-2 family includes SHA-256 and SHA-512, which have 256-bit and 512-bit outputs. {/* src:fips180 */}
+
+The SHA-3 family includes SHA3-256 and two extendable-output functions, SHAKE128 and SHAKE256. An extendable-output function, or XOF, produces as many output bits as the caller asks for. The number in a SHAKE function's name sets an upper limit on its security, whatever the output length. SHAKE128 offers at most 128 bits of security against collisions and preimages, and SHAKE256 at most 256 bits. {/* src:fips202 */}
+
+Schemes often use only part of a hash function's output. For example, the SHA-2 versions of SLH-DSA at its lowest security level use SHA-256 with the output truncated to 16 bytes. The generic attack costs then depend on the truncated length, since that is the output an attacker has to match, assuming the truncated output still behaves like a uniformly random string. {/* src:fips205 */}
+
+## Treating $H$ as a black box
+
+From here on, the course writes $H$ for a hash function with an $n$-bit output and does not look inside it. When a construction relies on a property of $H$, the explanation says which property and why that property is enough. The choice between SHA-2 and SHAKE affects parameters and occasional details of a standard, and is mentioned only where it does.
+
+## What to remember
+
+- A hash function maps inputs of any length to fixed-length $n$-bit outputs. It is public, deterministic and has no key.
+- Preimage resistance: given $y$, it is infeasible to find any $x$ with $H(x) = y$. Second preimage resistance: given $x$, it is infeasible to find a different input with the same hash. Collision resistance: it is infeasible to find any two different inputs with the same hash.
+- Generic attacks cost about $2^n$ evaluations for preimages and second preimages and about $2^{n/2}$ for collisions, because of the birthday attack.
+- Grover's algorithm reduces preimage search to about $2^{n/2}$ evaluations, but it parallelises poorly.
+- A real hash function is considered secure for a property while no attack better than the generic one is known. SHA-1 lost its collision resistance this way.
+- SHA-256, SHA-512, SHAKE128 and SHAKE256 are the functions standardised schemes use. SHAKE's security is capped by the number in its name. {/* src:grover96 */} {/* src:fips180 */} {/* src:fips202 */}
+
+## Checkpoint questions
+
+1. Why does a preimage of $y$ not have to be the input that was originally hashed to produce $y$?
+2. An attacker knows a revealed secret $x$ and its hash $H(x)$. Which property stops them from finding another input with the same hash?
+3. For a 64-bit hash output, roughly how many evaluations does a generic collision search need, and how many does a generic preimage search need?
+4. Why must a collision resistant hash function also be second preimage resistant?
+5. SHAKE128 is used to produce a 512-bit output. Roughly how much security does it offer against collisions? {/* src:fips202 */}
+6. The SHA-1 collision took about $2^{63}$ computations. Why does this count as a break, given that $2^{63}$ is still a large number?

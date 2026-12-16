@@ -73,7 +73,13 @@ export default async function Content(props: {
   }
 
   const currentNum = parseInt(chapter.metadata.chapter);
-  const published = sorted.filter((c) => c.metadata.status !== "draft");
+  // Prev/next skip drafts in production. Locally they include drafts, so the
+  // whole course can be read through in order; the demo page is never linked.
+  const published = sorted.filter(
+    (c) =>
+      c.slug !== "demo" &&
+      (process.env.NODE_ENV !== "production" || c.metadata.status !== "draft"),
+  );
   const prev =
     [...published]
       .reverse()
@@ -131,7 +137,7 @@ export default async function Content(props: {
           </Link>
         ) : (
           <p className="text-muted text-sm italic">
-            You&rsquo;re at the origin - keep going!
+            This is the first chapter - keep going!
           </p>
         )}
         {next ? (
@@ -148,7 +154,7 @@ export default async function Content(props: {
           </Link>
         ) : (
           <p className="text-muted text-sm italic sm:text-right">
-            From Learning With Errors to learning without them - well done!
+            That&rsquo;s the last chapter - well done!
           </p>
         )}
       </nav>

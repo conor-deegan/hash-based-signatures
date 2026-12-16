@@ -251,8 +251,8 @@ function checkStructure(ch) {
 
     const words = h.text.replace(/\$[^$]*\$/g, "").replace(/`[^`]*`/g, "").split(/\s+/);
     words.slice(1).forEach((w) => {
-      const bare = w.replace(/[^A-Za-z-]/g, "");
-      if (!bare || !/^[A-Z]/.test(bare)) return;
+      const bare = w.replace(/[^\p{L}-]/gu, "");
+      if (!bare || !/^\p{Lu}/u.test(bare)) return;
       if (/^[A-Z0-9-]+$/.test(bare)) return;      // acronym
       if (PROPER_NOUNS.has(bare)) return;
       const [l, c] = at(h.index);
@@ -333,7 +333,10 @@ if (chapterFiles.length) {
   for (const file of chapterFiles) {
     const ch = readChapter(file);
     checkFrontmatter(ch, all);
-    checkText(file, ch.frontmatter, 2, { isFrontmatter: true });
+    // Blank out URLs (keeping their length) so spelling in a source's address,
+    // such as "standardization" in a NIST path, is not reported.
+    const fmNoUrls = ch.frontmatter.replace(/https?:\/\/\S+/g, (u) => " ".repeat(u.length));
+    checkText(file, fmNoUrls, 2, { isFrontmatter: true });
     checkText(file, maskForProse(ch.body), ch.bodyLine);
     checkMaths(ch);
     checkStructure(ch);

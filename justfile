@@ -1,4 +1,4 @@
-# Lattice Cryptography course tasks.
+# Hash-Based Signatures course tasks.
 # Run `just` for the list.
 
 _default:

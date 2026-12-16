@@ -1,0 +1,9 @@
+---
+title: 'The Merkle signature scheme'
+publishedAt: '2026-12-14'
+summary: 'Many one-time keys under one public key, and why the signer now has state.'
+chapter: '11'
+status: 'draft'
+---
+
+Put one-time public keys at the leaves of a Merkle tree so the root becomes a single long-term public key. Follow a signature through: the one-time signature, the leaf index and the authentication path. Show why the signer must never reuse a leaf, which makes the scheme stateful.

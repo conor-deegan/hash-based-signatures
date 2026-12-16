@@ -49,8 +49,8 @@ five, so the reading stays out of this session's context:
   quote, fetch the raw page with `curl` via Bash** and read the bytes yourself:
 
   ```bash
-  curl -sL https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf -o /tmp/fips203.pdf
-  curl -sL https://www.rfc-editor.org/rfc/rfc9370.txt | sed -n '1,80p'
+  curl -sL https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf -o /tmp/fips205.pdf
+  curl -sL https://www.rfc-editor.org/rfc/rfc8391.txt | sed -n '1,80p'
   ```
 
   For a PDF, download it and read it with the Read tool, which handles PDFs by
@@ -67,11 +67,11 @@ For each **confirmed** claim:
 
    ```yaml
    sources:
-     - fips203: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+     - fips205: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf
    ```
 
-   Ids are lowercase, short, stable: `fips203`, `regev05`, `rfc9370`,
-   `mldsa-spec`. One id per document, reused across claims.
+   Ids are lowercase, short, stable: `fips205`, `lamport79`, `rfc8391`,
+   `sphincs-plus-spec`. One id per document, reused across claims.
 
 2. Append `{/* src:<id> */}` to the paragraph making the claim. It must be an MDX
    comment; `<!-- -->` breaks the MDX 3 build.

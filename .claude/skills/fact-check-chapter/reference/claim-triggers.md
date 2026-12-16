@@ -8,35 +8,36 @@ by citing it.
 
 | Category | Examples |
 | --- | --- |
-| Dates and years | "standardised in 2024", "Regev's 2005 paper" |
-| Standards references | FIPS 203, FIPS 204, FIPS 205, RFC 9370, SP 800-56C, ISO/IEC 18033 |
-| Named attribution | "Ajtai showed", "introduced by Regev", "Babai's rounding algorithm", "et al." |
-| Scheme parameters | "ML-KEM uses q = 3329", "n = 256", "ML-DSA-65 signatures are 3309 bytes" |
-| Security levels | "NIST security category 3", "targets 128-bit classical security" |
-| Claims about what a standard requires | "the spec mandates rejection sampling", "keys are stored in NTT form" |
-| Performance and size figures | key sizes, ciphertext sizes, cycle counts, failure probabilities |
-| Claims about the state of the art | "the best known attack costs", "no polynomial-time algorithm is known" |
+| Dates and years | "standardised in 2024", "Lamport's 1979 report" |
+| Standards references | FIPS 205, FIPS 180-4, FIPS 202, SP 800-208, RFC 8391, RFC 8554 |
+| Named attribution | "introduced by Merkle", "Lamport's construction", "Hülsing showed", "et al." |
+| Scheme parameters | "SLH-DSA-SHA2-128s uses n = 16", "XMSS uses w = 16", "a 7856-byte signature" |
+| Security levels | "NIST security category 1", "targets 128-bit classical security" |
+| Claims about what a standard requires | "the standard forbids exporting state", "the message is randomised before signing" |
+| Performance and size figures | key sizes, signature sizes, signing time, the number of signatures a key allows |
+| Claims about the state of the art | "the best known attack costs", "no quantum algorithm does better than Grover here" |
 
 ## Does not need a source
 
 | Category | Examples |
 | --- | --- |
-| Maths inside a worked example | `$q = 17$`, `$x = (3, 4)$`, `$\|x\| = 5$` |
-| Definitions the course itself gives | "a lattice is the set of integer combinations of a basis" |
-| Derivations and proofs shown in the text | the Pythagorean length calculation |
+| Maths inside a worked example | `$w = 4$`, a chain of length $3$, a tree of height $2$ |
+| Definitions the course itself gives | "a Merkle tree hashes pairs of nodes until one root remains" |
+| Derivations and proofs shown in the text | counting the hashes on an authentication path |
 | Statements about earlier chapters | "as we saw in chapter 2" |
-| Generic engineering observations | "multiplying every pair of coefficients is quadratic work" |
+| Generic engineering observations | "verifying a path costs one hash per level of the tree" |
 
 ## Borderline, use judgment
 
-- **A parameter used illustratively.** "Take q = 3329 for concreteness" is fine
-  unsourced if the chapter is not asserting that this is ML-KEM's modulus. The
+- **A parameter used illustratively.** "Take w = 16 for concreteness" is fine
+  unsourced if the chapter is not asserting that a particular scheme uses it. The
   moment the chapter names the scheme, it needs a source.
 - **Widely known history.** "RSA dates from the 1970s" is still a date. Cite it;
   it costs one line.
-- **Hardness folklore.** "SVP is NP-hard under randomised reductions" is a real
-  claim with a real paper behind it. Cite the paper, and be careful about the
-  exact statement: the approximation factor matters.
+- **Security folklore.** "Grover's algorithm halves the security of a hash
+  function" is a real claim with real papers behind it, and the folklore version
+  is loose. Cite the paper, and be careful about the exact statement: which
+  property, which attack model, and whether the cost counts parallel hardware.
 
 ## The checker is a floor, not a ceiling
 

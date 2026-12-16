@@ -9,24 +9,13 @@ export type Part = {
 };
 
 export const parts: readonly Part[] = [
-  { title: "Part 1: The maths you need before lattices", range: [1, 7] },
-  { title: "Part 2: Lattices from first principles", range: [8, 13] },
-  { title: "Part 3: The hard problems", range: [14, 17] },
-  { title: "Part 4: q-ary lattices and the dual", range: [18, 20] },
-  { title: "Part 5: SIS, the short relation problem", range: [21, 23] },
-  { title: "Part 6: LWE, the noisy equation problem", range: [24, 28] },
-  { title: "Part 7: How lattices actually break", range: [29, 31] },
-  {
-    title: "Part 8: Structure - polynomials, rings, modules",
-    range: [32, 37],
-  },
-  { title: "Part 9: ML-KEM and key encapsulation", range: [38, 39] },
-  { title: "Part 10: ML-DSA and Fiat-Shamir signatures", range: [40, 43] },
-  { title: "Part 11: Falcon - hash-and-sign signatures", range: [44, 46] },
-  {
-    title: "Part 12: Shipping it - implementation and migration",
-    range: [47, 48],
-  },
+  { title: "Part 1: Foundations", range: [1, 4] },
+  { title: "Part 2: One-time signatures", range: [5, 9] },
+  { title: "Part 3: From one signature to many", range: [10, 14] },
+  { title: "Part 4: Stateful signatures in practice", range: [15, 18] },
+  { title: "Part 5: Few-time signatures", range: [19, 20] },
+  { title: "Part 6: Stateless signatures", range: [21, 26] },
+  { title: "Part 7: Shipping it", range: [27, 28] },
 ];
 
 export type ChapterLike = { chapter: string | number };

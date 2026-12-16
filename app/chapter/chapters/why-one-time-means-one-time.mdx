@@ -1,0 +1,85 @@
+---
+title: 'Why one-time means one time'
+publishedAt: '2026-12-14'
+summary: 'What signing twice with a Lamport key gives away, and how to shrink the public key.'
+chapter: '6'
+status: 'published'
+---
+
+Chapter 5 showed that a Lamport key is secure for one signature. This chapter shows what goes wrong if the same key signs a second message, and how the 16 KiB public key can be replaced with a single hash value.
+
+## What a second signature reveals
+
+Let's return to the 4-bit example from chapter 5. Alice signs a message whose digest is $1011$. Then she uses the same key to sign a second message, whose digest is $0110$. Each signature reveals one secret value per position, so after both signatures an attacker knows:
+
+| Position | First digest | Second digest | Secrets the attacker knows |
+| --- | --- | --- | --- |
+| 1 | 1 | 0 | both |
+| 2 | 0 | 1 | both |
+| 3 | 1 | 1 | only $x_{3,1}$ |
+| 4 | 1 | 0 | both |
+
+Wherever the two digests differ, Alice has revealed both secret values for that position, so the attacker can sign either bit there. The only restriction is position 3, where both digests had a 1.
+
+So the attacker can sign any message whose digest has a 1 in position 3. Half of all messages have such a digest, so the attacker only needs to hash a couple of candidate messages to find one. They then copy the matching secret value for each position, and the result is a valid signature from Alice.
+
+## How quickly security falls
+
+With a real 256-bit digest, the same thing happens. At every position where the signed digests differ, both secret values are known. The forger is only restricted at the positions where all the signed digests have the same bit. There they know just one secret value, so their digest must have that same bit too.
+
+Two random digests have the same bit in about half of their positions. So after two signatures, about 128 positions still restrict the forger. A third digest also matches at only about half of those, leaving about 64, and each further signature halves the number again.
+
+To forge, the attacker hashes candidate messages until one has the right bit at every restricted position. Each position is matched by half of all messages, like a coin flip, so matching $c$ positions takes about $2^c$ attempts:
+
+| Signatures from the key | Restricted positions, about | Attempts to forge, about |
+| --- | --- | --- |
+| 2 | 128 | $2^{128}$ |
+| 3 | 64 | $2^{64}$ |
+| 4 | 32 | $2^{32}$ |
+| 5 | 16 | $2^{16}$ |
+
+After four signatures, a forgery takes about four billion hash evaluations, which an ordinary computer can do in minutes.
+
+The attacker can do even better if they choose the messages Alice signs, as the security game in chapter 3 allows. They can pick a second message whose digest happens to differ from the first in more positions than usual. That leaves fewer restricted positions, so the second signature alone takes security well below its intended level.
+
+## Shrinking the public key
+
+A Lamport public key is the list of all $2n$ public values, which is 16 KiB for a 256-bit digest. Alice can replace it with a single hash value by joining the public values together in a fixed order and hashing the result:
+
+$$
+pk = H(y_{1,0} \| y_{1,1} \| y_{2,0} \| y_{2,1} \| \cdots \| y_{n,0} \| y_{n,1})
+$$
+
+As in chapter 1, $\|$ means joining one value onto the end of another. The public key is now 32 bytes.
+
+To verify a signature, the verifier now has to rebuild the full list of public values and check that it hashes to $pk$. They can get half of the list by hashing the secret values in the signature, as before. The other half belongs to the secret values Alice did not reveal, and the verifier has no way to compute those. So Alice puts them in the signature directly.
+
+For the digest $1011$, the signature contains two values per position: the secret value for the digest's bit, and the public value for the other bit.
+
+| Position | Digest bit | Signature contains |
+| --- | --- | --- |
+| 1 | 1 | $x_{1,1}$ and $y_{1,0}$ |
+| 2 | 0 | $x_{2,0}$ and $y_{2,1}$ |
+| 3 | 1 | $x_{3,1}$ and $y_{3,0}$ |
+| 4 | 1 | $x_{4,1}$ and $y_{4,0}$ |
+
+The verifier hashes each secret value to fill in the missing public value next to it, joins all eight public values in order, hashes them, and checks that the result equals $pk$.
+
+The signature doubles in size, from 8 KiB to 16 KiB, because it now carries 256 public values as well as 256 secret values. In exchange, the public key shrinks from 16 KiB to 32 bytes.
+
+This adds one requirement on $H$. A forger might try to put different public values in a signature, chosen so that the full list still hashes to $pk$. After seeing one signature, the attacker knows Alice's whole list of public values, so this means finding a different input with the same hash as a known input. That is a second preimage, which second preimage resistance from chapter 2 rules out.
+
+## What to remember
+
+- A second signature reveals both secret values at every position where the two digests differ, and the attacker can sign either bit there.
+- A forger is only restricted at positions where all the signed digests agree. Each signature halves the number of those positions, so security disappears after a few signatures.
+- The public key can be replaced by one hash of all the public values. The signature then carries the public values for the unrevealed secrets, so the verifier can rebuild the list.
+- This makes the public key 32 bytes and the signature 16 KiB, and relies on second preimage resistance.
+
+## Checkpoint questions
+
+1. Alice signs the digests $1100$ and $1010$ with the same 4-bit key. Which digests can an attacker now sign?
+2. Why do the positions where the digests agree determine how hard forgery is?
+3. About how many attempts does a forgery take after three signatures with a 256-bit digest?
+4. Why must a signature under the compressed public key include public values as well as secret values?
+5. Which property of $H$ stops an attacker from putting different public values in a signature?

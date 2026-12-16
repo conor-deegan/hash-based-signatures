@@ -12,15 +12,15 @@ import { ModeToggle } from "./components/mode-toggle";
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: "Learn Lattice Cryptography",
-    template: "%s | Lattice Cryptography",
+    default: "Learn Hash-Based Signatures",
+    template: "%s | Hash-Based Signatures",
   },
-  description: "Learning Lattice Cryptography",
+  description: "Learning Hash-Based Signatures",
   openGraph: {
-    title: "Learn Lattice Cryptography",
-    description: "Learning Lattice Cryptography",
+    title: "Learn Hash-Based Signatures",
+    description: "Learning Hash-Based Signatures",
     url: baseUrl,
-    siteName: "Learn Lattice Cryptography",
+    siteName: "Learn Hash-Based Signatures",
     locale: "en_US",
     type: "website",
   },

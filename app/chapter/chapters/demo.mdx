@@ -1,105 +1,34 @@
 ---
 title: 'Demo'
-publishedAt: '2026-05-13'
-summary: 'Demo'
+publishedAt: '2026-12-15'
+summary: 'Component showcase. Hidden in production.'
 chapter: '99'
 ---
 
-## hi
+## Hash chains
 
-Hello
-```python
-def fibonacci(n: int) -> list[int]:
-    """Return the first n Fibonacci numbers."""
-    seq = [0, 1]
-    for _ in range(n - 2):
-        seq.append(seq[-1] + seq[-2])
-    return seq[:n]
+<HashChain length={4} caption="A chain of four hashes from a secret start to a public end" />
 
-print(fibonacci(10))  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
-```
+<HashChain length={4} revealed={1} verify caption="Revealing x1; the verifier hashes three times and compares with the public end" />
 
-What bout `inline` working?
+<HashChain length={15} revealed={6} verify caption="A long chain is shortened around the revealed value" />
 
-Inline: the Gaussian integral $\int_{-\infty}^{\infty} e^{-x^2}\, dx = \sqrt{\pi}$.
+<HashChain length={3} revealed={[2, 0, 3, 1]} rowLabels={["digit 0", "digit 1", "digit 2", "checksum"]} name="s" caption="A Winternitz signature: one chain per digit" />
 
-Display:
-$$
-\mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \left[ y_i \log \hat{y}_i + (1 - y_i) \log(1 - \hat{y}_i) \right] + \lambda \lVert \theta \rVert_2^2
-$$
+## Merkle trees
 
-Symbols sampler: $\alpha, \beta, \gamma, \Delta, \Sigma, \Omega, \nabla, \partial, \forall, \exists, \in, \subseteq, \approx, \neq, \oplus, \otimes$.
+<MerkleTree height={3} leafName="pk" caption="A tree over eight one-time public keys" />
 
+<MerkleTree height={3} leaf={5} positionLabels caption="Authenticating leaf 5" />
 
-$$
-A B =
-\begin{bmatrix}
-a_{11} & a_{12} \\
-a_{21} & a_{22}
-\end{bmatrix}
-\begin{bmatrix}
-b_{11} & b_{12} \\
-b_{21} & b_{22}
-\end{bmatrix}
-=
-\begin{bmatrix}
-a_{11}b_{11} + a_{12}b_{21} & a_{11}b_{12} + a_{12}b_{22} \\
-a_{21}b_{11} + a_{22}b_{21} & a_{21}b_{12} + a_{22}b_{22}
-\end{bmatrix}
-$$
+<MerkleTree height={1} leaf={0} leafName="pk" signatureLabel="included in the signature" caption="Two keys, with a custom signatureLabel in the legend" />
 
-Concrete example:
-$$
-\begin{bmatrix}
-1 & 2 \\
-3 & 4
-\end{bmatrix}
-\begin{bmatrix}
-5 & 6 \\
-7 & 8
-\end{bmatrix}
-=
-\begin{bmatrix}
-19 & 22 \\
-43 & 50
-\end{bmatrix}
-$$
+<MerkleTree height={4} leaf={9} used={9} caption="A stateful signer on its tenth leaf" />
 
+<MerkleTree height={5} leaf={20} caption="A tree of height 5" />
 
-### Good basis (orthogonal, short)
+## Hypertrees
 
-<Lattice
-  basis={[[1, 0], [0, 1]]}
-  showFundamentalDomain
-  showStats
-  tileFundamentalDomain
-  caption="A good basis: short, nearly orthogonal vectors."
-/>
+<Hypertree layers={3} treeHeight={2} bottom="FORS public key" caption="Three layers of trees of height 2, ending in a FORS key" />
 
-### Bad basis (long, nearly parallel - same lattice!)
-
-<Lattice
-  basis={[[1, 0], [4, 1]]}
-  showFundamentalDomain
-  showStats
-  tileFundamentalDomain
-  caption="A bad basis for the same lattice - long vectors at a tiny angle."
-/>
-
-### A target vector to find the closest lattice point to (CVP intuition)
-
-<Lattice
-  basis={[[1, 0], [0.4, 1]]}
-  vectors={[{ v: [2.3, 1.6], label: "t" }]}
-  caption="Target vector t, off the lattice."
-/>
-
-### Multiple labelled vectors
-
-<Lattice
-  basis={[[1, 0], [0, 1]]}
-  vectors={[
-    { v: [2, 3], color: "#dc2626", label: "v" },
-    { v: [-1, 2], color: "#16a34a", label: "w" }
-  ]}
-/>
+<Hypertree layers={2} treeHeight={3} leaves={[6, 1]} bottom="message" showOtherTrees={false} caption="Two layers without the neighbouring trees" />

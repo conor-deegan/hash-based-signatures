@@ -24,6 +24,10 @@ type ChapterItem = {
   status?: "draft" | "published";
 };
 
+// Drafts are locked (greyed out, not linked) only in production. Locally they
+// link through, with a "Draft" badge, so unpublished chapters can be read.
+const IS_PROD = process.env.NODE_ENV === "production";
+
 export function ChapterSidebar({ chapters }: { chapters: ChapterItem[] }) {
   const params = useParams<{ slug?: string }>();
   const activeSlug = params?.slug;
@@ -56,9 +60,10 @@ export function ChapterSidebar({ chapters }: { chapters: ChapterItem[] }) {
               <SidebarMenu>
                 {group.items.map((chapter) => {
                   const isDraft = chapter.status === "draft";
+                  const locked = isDraft && IS_PROD;
                   return (
                     <SidebarMenuItem key={chapter.slug}>
-                      {isDraft ? (
+                      {locked ? (
                         <SidebarMenuButton
                           aria-disabled="true"
                           className="opacity-60 cursor-not-allowed pointer-events-none"
@@ -84,6 +89,11 @@ export function ChapterSidebar({ chapters }: { chapters: ChapterItem[] }) {
                               {chapter.chapter}
                             </span>
                             <span className="truncate">{chapter.title}</span>
+                            {isDraft && (
+                              <span className="ml-auto rounded-full border border-[hsl(var(--border))] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-muted">
+                                Draft
+                              </span>
+                            )}
                           </Link>
                         </SidebarMenuButton>
                       )}

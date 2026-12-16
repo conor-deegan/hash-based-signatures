@@ -6,45 +6,226 @@ paths:
 
 # Chapter prose
 
-## Audience and tone
+## Audience
 
-The audience is technical, but not maths-heavy. Assume the reader is an applied
-cryptographer, protocol engineer, software engineer, or security engineer. They
-are comfortable with code, APIs, protocols, and basic cryptographic ideas, but
-they may not be comfortable with mathematical notation.
+The audience is technical, but not necessarily maths-heavy. Assume the reader is
+an applied cryptographer, protocol engineer, software engineer, or security
+engineer. They are comfortable with code, APIs, protocols, and basic
+cryptographic ideas, but may not be comfortable with mathematical notation or
+security definitions.
 
-The goal is to teach the maths needed for lattice cryptography from first
-principles, accurately and without hiding complexity.
+The goal is to teach hash-based signatures from first principles, accurately
+and without hiding complexity. The reader should understand not only how a
+construction works, but why it works, what it relies on, and where its
+limitations come from.
 
-Write in a plain, direct, technical style. The chapter should feel like a careful
-engineer explaining maths to another engineer.
+## Voice
 
-- Plain but not dry.
-- Direct but not abrupt.
-- Technical but not academic.
-- Explanatory, not performative.
-- Assume the reader is smart and practical.
-- Do not patronize the reader by over-explaining obvious programming concepts.
-- Do not rely on "trust me, this matters later". Give the reason in concrete terms.
-- Do not oversell the concept. If something is simple, let it be simple.
+Write the way an experienced engineer explains something they understand well
+to a colleague. The writing is conversational only in that sense: it reflects
+how a knowledgeable person would naturally explain the idea. It is still
+precise, professional and technically rigorous.
 
-Do not write like an academic textbook. Do not use hype. Do not use rhetorical
-filler. Do not use forced analogies. Do not over-explain simple things. Do not
-skip necessary steps. Do not assume the reader is fluent in notation. Do not blur
-mathematical distinctions for simplicity; if a common shortcut is being used, name
-it clearly. Do not make a familiar idea sound more mysterious than it is. Do not
-introduce formal terminology before the reader understands what problem it solves.
-Do not repeat the same explanation in multiple sections unless the repetition adds
-something genuinely new.
+The quality of the course should come from the quality of the explanations. The
+prose itself should largely go unnoticed.
+
+- Use plain, natural, technical English. Prioritise clarity over elegance.
+- Get to the subject quickly. Do not spend several paragraphs establishing
+  something that one or two sentences can state.
+- Write normal, complete sentences that follow on from one another.
+- Ordinary, slightly boring sentences are fine. Most good technical writing is
+  made of them. Do not try to make each sentence individually memorable.
+- Use established technical terms where they apply. Do not invent
+  conversational substitutes for them.
+- Introduce schemes and standards gently. The first time a scheme appears, name
+  it in plain terms and say what it is before relying on it. Do not list
+  document numbers in the prose: "XMSS, specified in RFC 8391, and LMS,
+  specified in RFC 8554, are stateful schemes" asks the reader to absorb four
+  unfamiliar names at once. Write "There are two standardised stateful schemes,
+  called XMSS and LMS" and keep the documents in the `{/* src:id */}` markers.
+  Name a document in the prose only where the reader needs it, for example in a
+  chapter about what that standard specifies.
+- Use "we" for reasoning the reader follows along with ("we can check this by
+  hashing $x$"). In protocols, use named parties such as Alice and the verifier.
+- Let paragraphs vary in length and structure. Do not give every paragraph a
+  setup, a development and a punchline.
+- State facts plainly when they are clear, and qualify a claim when there is a
+  real technical reason to. Do not make sweeping claims to simplify the story.
+- Do not patronise the reader by over-explaining obvious programming concepts.
+- Do not write like an academic textbook either: no notation the reader has not
+  been shown how to read, and no formal terms before the reader knows what
+  problem they solve.
+
+## Patterns to avoid
+
+These are the habits that make prose read as editorialised or generated. Check
+every paragraph for them, and rewrite any sentence that is trying to impress
+rather than explain.
+
+- Punchy sentences written to be memorable, particularly as the first or last
+  sentence of a paragraph.
+- Rhetorical contrasts: "X, not Y", "not just X but Y", "less about X and more
+  about Y".
+- Extended metaphors. A metaphor introduced once and carried through several
+  paragraphs, such as describing security assumptions as bets throughout an
+  introduction, is worse than no metaphor. Use an analogy only when it genuinely
+  makes a difficult concept easier to understand.
+- Manufactured tension, dramatic reveals and clever transitions: "But there is
+  a catch.", "Rarely is not never.", "That is not free."
+- Editorial commentary on how interesting, surprising, elegant, blunt or
+  important something is. Explain the thing and let the reader judge it.
+- A closing sentence that restates the paragraph in a neater or more quotable
+  form.
+- Personification and flourish: hash functions that "learn tricks", internals
+  that "stay with the people who design them".
+- Lists of three for rhythm rather than content: "no factoring, no discrete
+  logarithms, no algebraic structure".
+- Headings that are slogans or teasers. Use descriptive headings that say what
+  the section covers.
+- Switching back and forth between two subjects. If a passage compares hash-based
+  signatures with RSA or ECDSA, keep the comparison together in one place rather
+  than alternating between the two in successive paragraphs.
+
+Avoid:
+
+> Every signature you verify today is a bet on a hard mathematical problem. An
+> RSA signature depends on factoring large numbers staying hard [...]
+> Hash-based signatures make a smaller bet. [...] That smaller bet is not free.
+
+Prefer:
+
+> Most digital signature schemes rely on the difficulty of solving a particular
+> mathematical problem. For example, RSA relies on integer factorisation and
+> ECDSA relies on the elliptic curve discrete logarithm problem.
+>
+> Hash-based signatures are slightly different in that we can construct them
+> entirely from cryptographic hash functions.
+
+Avoid:
+
+> The smallest possible hash-based signature signs a single message that both
+> sides agreed on in advance, such as "approve". That is too limited to be
+> useful, but it shows the trick every later construction builds on.
+
+Prefer:
+
+> Let's start with a very simple example. Suppose Alice wants to be able to sign
+> a single, predetermined message, "approve".
+>
+> Alice generates a random 256-bit value $x$ and computes $y = H(x)$. She keeps
+> $x$ private and publishes $y$.
+>
+> To sign the message, Alice simply reveals $x$. Anyone can now verify the
+> signature by hashing $x$ and checking that the result is equal to $y$.
+>
+> Why does this work? Anyone attempting to forge a signature before Alice
+> reveals $x$ would need to find a value that hashes to $y$. This is precisely
+> what the preimage resistance property of a cryptographic hash function is
+> intended to prevent.
+
+Avoid sentences like these, each of which is written to be memorable rather
+than to explain something:
+
+> Signing real messages takes more secrets, not new ideas.
+>
+> Revealing a secret cannot be undone.
+>
+> Rarely is not never.
+>
+> The internals of SHA-2 and SHA-3 stay with the people who design them.
+
+Say the technical thing directly instead. For example: "To sign an arbitrary
+message, Alice needs more secret values: in a Lamport signature, two for every
+bit of the message digest."
+
+The preferred versions spend very few words on framing, and nothing in them is
+dressed up.
+
+## Scope: the hash function is a black box
+
+The course teaches signature constructions built from a hash function, not hash
+function design. One early chapter gives a rough overview of hash functions and
+the concrete functions the standards use. Every other chapter treats the hash
+function as a black box with stated properties.
+
+- Say which property a construction relies on, and why that property and not a
+  weaker one. "Signing reveals a preimage, so a forger needs a second preimage" is
+  the right level.
+- Do not explain how a hash function works: no compression functions,
+  Merkle-Damgård, sponges, rounds or padding.
+- Name a concrete instantiation, such as SHA-256 or SHAKE256, when a standard
+  fixes one and the reader needs to know, then move on.
+- Explain a property of a concrete hash function only when it changes a scheme's
+  design or security, and only that property.
+- Model hashes in worked examples abstractly, as $H(x)$, or with toy outputs that
+  are clearly labelled as illustrative.
 
 ## Core teaching principle
 
-- Start from the intuition the reader probably already has.
-- Say what problem or question we are trying to answer.
-- Then introduce the formal term or notation as the name for that idea.
-- Do not present notation or terminology as a new concept if it is just
-  formalizing an existing intuition.
-- The reader should always know why the next concept is being introduced.
+Simpler prose does not mean less technical depth. Spend fewer words introducing
+and framing a concept and more words actually explaining it. If something needs
+five paragraphs to explain properly, give it five paragraphs. If it can be
+explained in two sentences, give it two sentences.
+
+- Start with concrete examples and build towards generalisations.
+- Introduce complexity incrementally.
+- Explain why something works, why it is needed and where it breaks down.
+- Let the limitations of one construction motivate the next one, within the
+  chapter, by showing where it breaks down.
+- Introduce a formal term or notation as the name for an idea once the reader
+  understands what it means. Do not present notation as a new concept if it only
+  formalises something already explained.
+- Never sacrifice technical accuracy for a cleaner narrative.
+- Assume the reader is intelligent, technically competent and genuinely
+  interested in understanding the subject.
+
+Where possible, let the reader encounter the problem before giving them the
+solution. Show what a naive approach achieves, where it falls short, and how
+the construction addresses that specific limitation. Do not force this pattern
+where the simpler explanation is to state a fact directly.
+
+### Intuition before formulas
+
+The course exists to teach the reader, not to show how much the author knows.
+When an argument involves probability, counting or asymptotics, build it from
+intuition first and keep the maths to what the reader needs to see why the
+result holds.
+
+- Start from something the reader already has an intuition for, such as an
+  everyday analogy or a tiny example they could work out by hand.
+- Carry one idea through the explanation. A collision search is cheap because
+  the number of pairs grows much faster than the number of outputs: that one
+  idea explains the birthday attack.
+- Show a pattern with a small table of concrete numbers before stating it in
+  general.
+- Then give the general result with as little algebra as possible, ideally one
+  line, such as $2^{n/2} \times 2^{n/2} = 2^n$.
+- Keep the core result and the reason for it. Drop precision that does not help
+  the reader understand: exact constants, tighter bounds, second-order
+  corrections and expected-value formulas can go, provided the chapter says the
+  result is an estimate.
+- If a section feels hard to follow, add intuition steps, not more formulas.
+  More precise maths usually makes a confusing explanation worse.
+
+Avoid (a birthday attack explanation that overwhelms the reader):
+
+> With $q$ outputs there are $q(q-1)/2$ pairs. If outputs behave like uniformly
+> random $n$-bit strings, each pair collides with probability $2^{-n}$. The
+> probability that at least one pair collides is therefore at most
+> $q^2/2^{n+1}$. [...] After $2^{n/2}$ evaluations the probability is about 39%,
+> and on average the first collision appears after about $1.25 \cdot 2^{n/2}$
+> evaluations.
+
+Prefer:
+
+> In a group of 23 people, the probability that two of them share a birthday is
+> just over 50%. This can seem too high, because if you ask whether anyone
+> shares your own birthday, 23 people give you only 22 chances out of 365. But
+> the question is whether any two people share a birthday, and 23 people can be
+> paired up in 253 different ways.
+
+followed by a small table of outputs against pairs, the toy example worked
+through, and one line of algebra for the general case.
 
 ## For each major new concept
 
@@ -57,31 +238,69 @@ section if doing so creates repetition.
 4. Introduce the formal term or notation.
 5. Explain how to read the notation.
 6. Explain what the notation is doing.
-7. Explain why the concept is needed later for lattice cryptography.
+7. Explain what the concept achieves in hash-based signatures, and why it
+   is useful.
 8. Give one common mistake or point of confusion only if it is genuinely useful.
 
 Do not repeat the same motivation for every related concept. If a new concept is
 only a small extension of the previous one, explain the difference directly and
 move on.
 
+When teaching a cryptographic construction, distinguish between what it does,
+what security property it provides, and the assumptions on which that property
+depends. A reader should not have to infer the security argument from a
+description of the algorithm.
+
 ## Style rules
 
-- Use simple language.
-- Use short paragraphs but DO NOT use one sentence per line.
-- Build the idea step by step.
-- Keep the flow linear. Each section should depend on the previous section.
+- Use simple, precise language, even for difficult ideas.
+- Use short, coherent paragraphs but DO NOT use one sentence per line.
+- Build an idea step by step. Each sentence should develop, explain, qualify, or
+  follow from the one before it.
+- Keep the flow linear. Each section should build on the previous section.
+- Let sentence length vary naturally. Do not use short sentences for emphasis.
+- Use natural connective language where it helps the reasoning. Do not replace
+  logical transitions with headings, lists, or fragmentary sentences.
 - Use one strong example instead of several similar examples.
-- Prefer concrete examples with small numbers.
+- Prefer concrete examples with small inputs, short hash chains, or small
+  trees. Make it clear when illustrative parameters are not secure in practice.
+- Follow the data through a construction where useful. Show what is hashed, what
+  is stored, what is revealed, and what a verifier can compute.
 - Introduce notation only when needed.
 - Immediately explain how to read notation if it may be unfamiliar.
 - Use "You can read this as..." only when it genuinely helps. Do not overuse it
   for notation the reader already understands.
-- Avoid jargon where possible. If jargon is needed, define it once.
-- Prefer precise words over loose simplifications.
-- Keep the writing compact.
+- Define a technical term the first time it is used, then use it consistently.
+- Prefer precise words over loose simplifications. Preimage resistance, second
+  preimage resistance, and collision resistance are distinct properties.
+- Do not describe a hash function as random or irreversible without explaining
+  what that means in context and under which assumptions.
+- Distinguish the intuitive explanation of a construction from its actual
+  security guarantees. Do not imply that a toy example constitutes a proof.
 - If a concept has already been explained, refer back to it rather than explaining
   it again from scratch.
 - Do not include motivational filler. Give the concrete reason the concept is useful.
+
+Prefer developed prose when explaining an idea. Lists are useful for algorithms,
+inputs, outputs, or genuinely separate points, but they are not a substitute for
+paragraphs that connect one idea to another.
+
+Avoid:
+
+> A Lamport signature is simple. It uses two secrets per message bit. The
+> public key contains their hashes. Signing reveals one secret per bit.
+> Verification hashes each revealed secret.
+
+Prefer:
+
+> A Lamport key pair contains two secret values for every bit of the message
+> digest. The public key contains the hashes of those values, and a signature
+> reveals one secret from each pair, chosen according to the corresponding bit.
+> To verify the signature, the verifier hashes each revealed value and checks
+> it against the appropriate public key value.
+
+The second version is no less technical. It reads as one connected explanation
+rather than a collection of short statements.
 
 ## Banned phrases
 
@@ -113,37 +332,42 @@ Never write:
 - "this will matter later", "this will be important", "this becomes useful"
 - "as we will see", "we will come back to this", "more on this later"
 - "keep this in mind", "building toward", "this sets the stage"
-- "when we get to LWE", "before we come to the NTT"
+- "when we get to SPHINCS+", "before we come to Merkle trees"
 
 Bad:
 
-> That picture is a lattice, but the dots are not what defines it. What defines a
-> lattice is how the points are generated, and the generating rule is what we
-> need next.
+> A hash function lets us check a secret without knowing it in advance. That
+> is what we need next.
 
 Better:
 
-> That picture is a lattice, but the dots are not what defines it. What defines a
-> lattice is how the points are generated.
+> Given the hash of a secret, we can check whether a value revealed to us
+> produces that same hash without having known the secret in advance.
 
 Bad:
 
-> Every point of the grid comes from exactly one pair of integers. That is the
-> trade the rest of the course depends on.
+> The root commits to all the leaves in the tree. That is the trade the rest
+> of the course depends on.
 
 Better:
 
-> Every point of the grid comes from exactly one pair of integers. The point set
-> is infinite, but the description is two vectors.
+> The root commits to all the leaves in the tree. A verifier can check an
+> individual leaf against that root using only the sibling hashes along its path.
 
-The rule is about the prose talking about itself, not about cross-references.
-These stay fine:
+There is one exception. The first chapter may say once, near its start, that it
+is an overview and that each of its ideas is covered in detail in its own
+chapter. This is the only place the course describes its own structure, and it
+does so in one or two plain sentences, without naming the later chapters.
 
-- Back-references, which the continuity rules ask for: "using the norm from
-  chapter 2", "chapter 5 showed that $\det B = 0$ exactly when the columns are
-  dependent".
-- Present-tense claims about the material at hand: "order matters here", "the
-  choice of representative is important when writing constant-time code".
+The rule is about the prose talking about itself, not about cross-references
+or the logical progression of an explanation. These stay fine:
+
+- Back-references, which the continuity rules ask for: "using the hash chain
+  notation from the previous chapter", "the earlier definition of preimage
+  resistance".
+- Present-tense claims about the material at hand: "the order of the child
+  nodes matters", "reusing an ordinary one-time signing key can reveal more
+  secret values than intended".
 - Saying plainly what a thing is for, in concrete terms, at the point it is
   introduced. Give the reason, not a promise of a reason.
 
@@ -167,41 +391,76 @@ Enforced by the linter.
 
 - Sentences stay under 32 words. Paragraphs stay under 90 words. The linter warns
   above those limits. The "By the end of this chapter..." sentence is exempt.
-- Prefer concise explanations over exhaustive ones.
+- Vary sentence length within these limits. Do not mechanically split sentences
+  into short declarations if a single connected sentence reads more naturally.
+- Prefer concise explanations over exhaustive ones, but do not omit reasoning
+  that the reader needs to understand an idea properly.
 - Use one strong example instead of three similar examples.
 - Keep sections short enough for a web page reader.
 - If a paragraph can be cut without losing understanding, cut it.
 - The final chapter should feel complete, but not padded.
 - Aim for clarity by structure, not by repeating the same point many times.
 - A short accurate section is better than a long section that over-explains.
+- Do not confuse brevity with clarity. A few extra words that establish a
+  causal connection may save the reader substantially more effort.
 
 ## Course continuity
 
 This is part of a course, not a standalone article. The reader has already
-learned earlier concepts.
+learned earlier concepts, and has not yet learned later ones.
+
+### Do not assume or pre-teach later chapters
+
+A chapter may rely only on what earlier chapters taught and on what it explains
+itself. Every technical term, construction and piece of notation it uses must
+either come from an earlier chapter or be explained in the chapter, in plain
+language, at the point it is used.
+
+- Do not use a term that a later chapter introduces, such as "authentication
+  path", "hash chain", "few-time signature" or "randomiser", as if the reader
+  already knew it.
+- Do not teach a later chapter's content in passing. If chapter 1 works through
+  a full Lamport signature, chapter 5 has nothing left to teach.
+- When a chapter genuinely needs to mention something covered later, describe
+  what it does in a sentence of plain language, give its name at most, and leave
+  the details and terminology to the chapter that covers it. Do not point
+  forward to that chapter (see "No signposting or foreshadowing").
+- An introductory chapter is the strictest case. It gives the reader enough to
+  understand the problem and the overall approach, using small self-contained
+  examples, and nothing that depends on material they have not seen.
+
+Check the stubs of later chapters, which state each chapter's scope, before
+deciding how much of a topic belongs in the current chapter.
+
+### Do not re-teach earlier chapters
 
 Do not re-teach earlier material unless this chapter genuinely depends on a
 subtle distinction. Prefer a one-sentence reminder:
 
-> "Using the vector notation from chapter 2..."
+> "Using the hash chain notation from the previous chapter..."
 
 Distinguish clearly between a genuinely new concept, a brief reminder of an
 earlier concept, and an application of an earlier concept in a new setting. Only
 genuinely new concepts deserve full teaching sections.
 
-- If vectors were already covered, do not explain what a vector is again.
-- If norms were already covered, do not include a full norm section unless the
-  chapter is about norms.
-- If modular arithmetic was already covered, do not re-teach wraparound. Only
-  mention the specific issue needed for the current chapter.
-- If matrices were already covered, do not explain matrix-vector multiplication
-  again.
+- If hash functions were already covered, do not explain what a hash function
+  is again.
+- If the security properties of hash functions were already covered, do not
+  define them again unless a distinction between them is central to the chapter.
+- If hash chains were already covered, do not re-teach repeated hashing. Explain
+  how the current construction uses or extends the chain.
+- If Merkle trees were already covered, do not explain tree construction and
+  authentication paths again. Focus on their role in the current construction.
+- If one-time signatures were already covered, do not explain them again when
+  introducing multi-time schemes. Explain how the construction authenticates keys
+  and manages their use.
 
 Bad pattern:
 
-> "Here is another full section explaining what short vectors are."
+> "Here is another full section explaining how a Merkle tree works."
 
 Better pattern:
 
-> "Using the earlier idea of coefficient size, a small random vector is sampled
-> by choosing each coefficient from a small distribution."
+> "Using the Merkle authentication path from the earlier chapter, the verifier
+> checks that the one-time public key belongs to the set committed to by the
+> signature scheme's public root."

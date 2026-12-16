@@ -1,6 +1,6 @@
 ---
 name: write-next-chapter
-description: Work out which chapter of the "Lattice Cryptography for Applied Cryptographers" course is next to work on, the lowest-numbered one that is not published, then draft or revise it. Use when the user asks for the next chapter or says to carry on with the course without naming one.
+description: Work out which chapter of the "Hash-Based Signatures for Applied Cryptographers" course is next to work on, the lowest-numbered one that is not published, then draft or revise it. Use when the user asks for the next chapter or says to carry on with the course without naming one.
 disable-model-invocation: true
 ---
 
@@ -34,21 +34,22 @@ this is:
 
 `just next 5` lists the next five, if you need to see what is coming.
 
-If it reports that nothing is outstanding, say so and stop. Do not invent a chapter.
+If it reports that nothing is outstanding, or that there are no chapters yet,
+say so and stop. Do not invent a chapter.
 
 ## Step 2: Check it is really the right one
 
 The lowest-numbered stub is usually right, but not always. Say which chapter you
 are about to write in one line, and pause for the user if any of these hold:
 
-- **The user gave a hint** in their invocation ("do the next one in Part 6",
-  "skip ahead to the NTT chapter"). Follow the hint over the default.
+- **The user gave a hint** in their invocation ("do the next one in Part 3",
+  "skip ahead to the XMSS chapter"). Follow the hint over the default.
 - **The next chapter sits in a Part whose earlier chapters are also unpublished**,
   so the ladder into it may not be settled yet. Name the gap and ask whether to
   work on the earlier one first.
 - **The chapter depends on a Part that has not been written**, for example an
-  ML-KEM chapter while the Ring-LWE chapters are still stubs. Writing it means
-  either re-teaching later or assuming untaught material. Flag it.
+  SLH-DSA chapter while the Merkle tree chapters are still stubs. Writing it
+  means either re-teaching later or assuming untaught material. Flag it.
 
 Otherwise say which chapter you are writing and get on with it. Do not ask
 permission for the ordinary case; the user invoked this to avoid picking.
