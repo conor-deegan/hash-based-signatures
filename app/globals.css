@@ -257,4 +257,31 @@
     .border-border {
         border-color: hsl(var(--border));
     }
+
+    /* A thin scrollbar in the theme's colours, shown only while the pointer is
+       over the scrolling area. Used by the side menu. */
+    .thin-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        transition: scrollbar-color 0.2s;
+    }
+    .thin-scrollbar:hover {
+        scrollbar-color: hsl(var(--border)) transparent;
+    }
+    .thin-scrollbar::-webkit-scrollbar {
+        width: 6px;
+    }
+    .thin-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb {
+        background: transparent;
+        border-radius: 9999px;
+    }
+    .thin-scrollbar:hover::-webkit-scrollbar-thumb {
+        background: hsl(var(--border));
+    }
+    .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: hsl(var(--foreground-muted));
+    }
 }
