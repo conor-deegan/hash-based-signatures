@@ -10,6 +10,7 @@ import { HashChain } from "./diagrams/hash-chain";
 import { MerkleTree } from "./diagrams/merkle-tree";
 import { Hypertree } from "./diagrams/hypertree";
 import { TreeHash } from "./diagrams/tree-hash";
+import { LTree } from "./diagrams/l-tree";
 
 function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
   return (
@@ -179,6 +180,7 @@ const components = {
   MerkleTree: MerkleTree,
   Hypertree: Hypertree,
   TreeHash: TreeHash,
+  LTree: LTree,
 };
 
 export function CustomMDX(props: MDXRemoteProps) {
