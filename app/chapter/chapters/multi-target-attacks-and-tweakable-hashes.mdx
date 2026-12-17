@@ -51,13 +51,13 @@ An attacker's attempt now has to include an address, and the result can only mat
 
 The address separates the hashes within one key, but every key of the same scheme has the same addresses. So each key pair also gets a public random value, which we'll call the public seed, and every hash includes it. It's part of the public key, so the verifier can include it too. This is a separate value from the secret seed in chapter 4. With a public seed, hashes in different people's keys are also different, and an attacker can't pool their targets.
 
-The masks in WOTS+ from chapter 9 don't do this job on their own. They're there for the security argument for WOTS+. A mask is public, so an attacker can hash random inputs as before and XOR the mask off whenever they find a match. XMSS therefore gives each chain step a key as well as a mask, both derived from the public seed and the address (more on this in the next chapter). {/* src:rfc8391 */}
+The masks in WOTS+ from chapter 9 don't do this job on their own. They're there for the security argument for WOTS+. A mask is public, so an attacker can hash random inputs as before and XOR the mask off whenever they find a match. So a scheme that uses masks also adds a key derived from the public seed and the address.
 
 ## Tweakable hash functions
 
 A hash with these extra inputs is called a tweakable hash function. It takes three inputs: a public parameter, such as the public seed, a tweak, such as the address, and the value to be hashed. We'll write it as $\mathrm{Th}(P, T, x)$, where $P$ is the public parameter, $T$ is the tweak and $x$ is the value. The tweak changes with every position, and the public parameter changes with every key pair.
 
-All three standardised schemes work this way, though they build it differently. In SLH-DSA, every hash in the chains and trees takes the public seed and an address as well as its input. LMS puts a 16-byte identifier for the key pair into every hash, followed by the leaf number, the chain number and the step number. XMSS derives a key and a mask from the public seed and the address, as above. {/* src:fips205 */} {/* src:rfc8554 */} {/* src:rfc8391 */}
+SLH-DSA, LMS and XMSS all use tweakable hash functions, though each builds them slightly differently. {/* src:fips205 */} {/* src:rfc8554 */} {/* src:rfc8391 */}
 
 The fix relies on one assumption: hashing with different public parameters and tweaks behaves as if it used unrelated functions. The security arguments for these schemes make this assumption. Under it, finding a preimage of any one of many targets, each with its own tweak, costs about as much as finding a preimage of a single target.
 
