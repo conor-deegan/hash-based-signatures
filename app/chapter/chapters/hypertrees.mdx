@@ -3,7 +3,101 @@ title: 'Hypertrees'
 publishedAt: '2026-12-14'
 summary: 'Trees whose leaves sign the roots of other trees, to keep key generation cheap.'
 chapter: '13'
-status: 'draft'
+status: 'published'
 ---
 
-Stack Merkle trees in layers, where one-time keys in each layer sign the roots of the trees below. Show how this makes key generation and signing cheaper at the cost of larger signatures, and how many signatures the structure supports in total.
+In chapter 12 we saw that Alice has to compute every leaf of her tree to get the public key. A tree of height 20 takes a little over a minute, and each extra level doubles that. To sign more messages under one public key without paying that cost up front, Alice can use one-time keys to sign the roots of other trees.
+
+## Signing the root of another tree
+
+A Winternitz key in chapter 8 signed a 256-bit digest. The root of a Merkle tree is also a 256-bit value, so a Winternitz key can sign a root in the same way it signs a digest.
+
+Suppose Alice builds a small tree of height 2 and publishes its root. We'll call this the top tree. As in chapter 11, each of its four leaves is the compressed public key of a Winternitz key pair. Alice doesn't use these keys to sign messages, though. She uses each one to sign the root of another tree of height 2, which we'll call a bottom tree.
+
+The leaves of the bottom trees are Winternitz public keys too, and Alice uses those keys to sign messages. So when we say a leaf signs something, we mean Alice makes a Winternitz signature on it with that leaf's key.
+
+There are four bottom trees, one for each leaf of the top tree, and each has four leaves. So Alice can sign 16 messages, the same number as with a single tree of height 4. To publish her public key, though, she only has to build the top tree, which has four leaves.
+
+She builds each bottom tree when she first needs it. The bottom tree under top leaf 0 is built before her first signature, the one under top leaf 1 when she has used the first four bottom leaves, and so on.
+
+A structure like this, made of layers of trees where the leaves of one layer sign the roots of the trees below, is called a hypertree. We number the layers from 0 at the bottom, so here the bottom trees are in layer 0 and the top tree is layer 1.
+
+## A signature with two layers
+
+Suppose Alice is signing her seventh message, so her counter is 6. Each bottom tree has four leaves, so the first four messages used the bottom tree under top leaf 0. Messages five to eight use the bottom tree under top leaf 1. The seventh message uses leaf 2 of that bottom tree.
+
+In binary, 6 is 0110. The first two bits, 01, give the top leaf, and the last two bits, 10, give the leaf in the bottom tree. In general Alice splits her counter this way, with the lower bits choosing a leaf in the bottom tree and the higher bits choosing which bottom tree.
+
+<Hypertree layers={2} treeHeight={2} leaves={[1, 2]} allTrees leafName="pk" bottom="message" caption="Signing with counter 6. Each leaf is a Winternitz public key, and each top leaf has its own bottom tree. The key at leaf 2 of the bottom tree under top leaf 1 signs the message, and the key at top leaf 1 signs that tree's root." />
+
+The signature has two parts, one for each layer:
+
+1. the Winternitz signature on the message, made with the key at leaf 2 of the bottom tree, and the authentication path for leaf 2 in that tree,
+2. the Winternitz signature on the bottom tree's root, made with the key at leaf 1 of the top tree, and the authentication path for leaf 1 in the top tree.
+
+It also includes the counter, so the verifier knows which leaves were used.
+
+The verifier starts at the bottom. From the message and the first Winternitz signature, they compute the public key at leaf 2, as in chapter 11. They hash it up the bottom tree with its authentication path to get the bottom tree's root. They then treat that root as the value signed by the second Winternitz signature. They compute the public key at top leaf 1, hash it up the top tree, and check that the result equals Alice's public key.
+
+The second part of the signature is the same for every message signed with the same bottom tree. Alice signs each bottom root only once, when she builds that tree, and keeps the signature to include in every signature from that tree.
+
+## More layers
+
+Alice can add more layers in the same way. With three layers, each leaf of the top tree signs the root of a middle tree. Each leaf of a middle tree signs the root of a bottom tree, and the bottom trees sign messages. To generate her key, she still only builds the top tree.
+
+A signature now has one Winternitz signature and one authentication path for each layer. The paths together have as many nodes as the path in a single tree of the same total height. So each extra layer adds one Winternitz signature to the size.
+
+Here are three ways to arrange a total height of 20, which gives about a million signatures. We use $w = 16$ and 32-byte values as in chapter 11, so each Winternitz signature is 2,144 bytes and the paths add 640 bytes:
+
+| Layers | Height of each tree | Leaves Alice builds for her key | Signature size |
+| --- | --- | --- | --- |
+| 1 | 20 | 1,048,576 | about 2.7 KiB |
+| 2 | 10 | 1,024 | about 4.8 KiB |
+| 4 | 5 | 32 | about 9.0 KiB |
+
+With one layer, key generation takes a little over a minute. With two layers, Alice builds a thousand times fewer leaves, so it takes well under a second. More layers make key generation faster and signatures larger.
+
+In general, with $d$ layers of trees of height $h'$, Alice can sign $2^{d \times h'}$ messages, and she builds $2^{h'}$ leaves to generate her key. This makes very large totals possible. Three layers of trees of height 20 give $2^{60}$ signatures, about a billion billion, for the same key generation cost as a single tree of height 20. Each signature is about 8.2 KiB.
+
+## The cost of signing
+
+Alice has to build each lower tree before she can sign with its leaves. In the two-layer example with trees of height 2, every fourth signature starts a new bottom tree, and Alice computes its four leaves and signs its root with the next top leaf.
+
+With bigger trees, building a new one all at once would make that signature slow. With three layers of trees of height 20, each new bottom tree takes as long as key generation, a little over a minute. A new bottom tree is needed once every $2^{20}$ signatures, though, so Alice can build the next one ahead of time, one leaf with each signature. This is the same idea as computing nodes over future leaves in chapter 12, applied to a whole tree.
+
+## Why the hypertree is secure
+
+Suppose an attacker wants to sign a message Alice hasn't signed. Their signature needs the same two parts as Alice's, and the verifier has to end up at Alice's public key. So they need a bottom tree whose root has been signed by one of Alice's top keys. They can either reuse one of Alice's bottom trees or build their own.
+
+If they reuse one of Alice's bottom trees, they can copy the top part from a real signature made with that tree, because it's the same in all of them. They still need a Winternitz signature on their message from one of that tree's keys. That means forging a Winternitz signature, or finding a collision in $H$ so that a different leaf leads to the same root. This is the argument from chapter 11.
+
+If they build their own bottom tree, the bottom part is easy, because they hold its keys. Now they need a Winternitz signature on their tree's root from one of Alice's top keys. That again means forging a Winternitz signature or finding a collision, this time in the top tree.
+
+Either way, the attacker has to forge a Winternitz signature or find a collision in $H$. With more layers, the same argument applies at each layer.
+
+## Rebuilding a tree
+
+The argument relies on each Winternitz key signing only one value. For the bottom keys, that's the counter's job, as in chapter 11. Each top key signs the root of one bottom tree, so that root has to be the same every time Alice builds the tree.
+
+Suppose Alice generated the keys for each bottom tree at random. If she lost her state and rebuilt the bottom tree under top leaf 1, she'd get a different root, and top leaf 1 would sign it. As we saw in chapter 11, two signatures from one Winternitz key can let an attacker sign values the key never signed. That would give them a top signature on a root of their own.
+
+To prevent this, Alice derives every secret value in the hypertree from her seed, as in chapter 4. Each label includes the layer, the tree's position in that layer and the leaf. Rebuilding a tree then gives exactly the same tree and root, and signing that root again gives the same Winternitz signature as before.
+
+The bottom leaves still must never be reused, so Alice still has to keep her counter and save it before releasing each signature.
+
+## What to remember
+
+- In a hypertree, the leaves of each layer sign the roots of the trees in the layer below, and only the bottom layer signs messages.
+- With $d$ layers of trees of height $h'$, Alice can sign $2^{d \times h'}$ messages but only builds the top tree, with $2^{h'}$ leaves, to generate her key.
+- A signature has one Winternitz signature and one authentication path for each layer, so more layers mean larger signatures.
+- The counter splits into a leaf in each layer, with the lower bits choosing the leaf in the bottom tree.
+- Every tree is derived from the seed, so a rebuilt tree has the same root and a higher-layer key never signs two different roots.
+
+## Checkpoint questions
+
+1. In the two-layer example with trees of height 2, which top leaf and which bottom leaf does Alice use when her counter is 13?
+2. List the parts of a signature from that example and say what the verifier does with each one.
+3. Why does Alice only need to sign each bottom tree's root once?
+4. A hypertree has a total height of 24. Compare the number of top-tree leaves and the number of Winternitz signatures per signature for 2, 3 and 4 layers.
+5. Why must the lower trees be derived from the seed rather than generated at random?
+6. Does using a hypertree remove the need for Alice to keep a counter? Why?
