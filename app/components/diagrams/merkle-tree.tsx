@@ -14,6 +14,9 @@ type MerkleTreeProps = {
   leafName?: string;
   // Write each node's (height, index) position inside it. Heights 1 to 3 only.
   positionLabels?: boolean;
+  // Write each node's number, counting from 1 at the root, with the children of
+  // node r numbered 2r and 2r+1, as LMS does. Heights 1 to 3 only.
+  nodeNumbers?: boolean;
   // Label above the root.
   rootLabel?: string;
   // Legend text for the sibling values that travel in the signature. Defaults to
@@ -39,6 +42,7 @@ export function MerkleTree({
   used,
   leafName,
   positionLabels = false,
+  nodeNumbers = false,
   rootLabel = "root",
   signatureLabel = "authentication path",
   legend = true,
@@ -50,8 +54,8 @@ export function MerkleTree({
   if (leaf !== undefined && (leaf < 0 || leaf >= leaves)) {
     throw new Error(`MerkleTree: leaf ${leaf} is outside 0..${leaves - 1}`);
   }
-  if (positionLabels && height > 3) {
-    throw new Error("MerkleTree: positionLabels only fit trees of height 1 to 3");
+  if ((positionLabels || nodeNumbers) && height > 3) {
+    throw new Error("MerkleTree: node labels only fit trees of height 1 to 3");
   }
 
   const top = PAD + 20 + size.r;
@@ -64,6 +68,7 @@ export function MerkleTree({
     used,
     leafName,
     positionLabels,
+    nodeNumbers,
     keyPrefix: "mt",
   });
 

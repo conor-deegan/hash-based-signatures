@@ -3,7 +3,158 @@ title: 'XMSS and XMSS^MT'
 publishedAt: '2026-12-14'
 summary: 'The stateful scheme specified in RFC 8391, and its multi-tree variant.'
 chapter: '15'
-status: 'draft'
+status: 'published'
+sources:
+  - rfc8391: https://www.rfc-editor.org/rfc/rfc8391.txt
 ---
 
-Map XMSS onto the building blocks already taught: WOTS+, Merkle trees, addresses and seed derivation. Follow key generation, signing and verification through the specification, and present XMSS^MT as the hypertree version.
+XMSS is a standardised version of the Merkle signature scheme from chapter 11, and XMSS^MT is the hypertree version from chapter 13. We'll go through how XMSS works, using one parameter set as an example. {/* src:rfc8391 */}
+
+## The parts we already know
+
+| Part of XMSS | What it is | Where we saw it |
+| --- | --- | --- |
+| One-time signatures | WOTS+ with $w = 16$ | Chapter 9 |
+| Secret values | Derived from a secret seed | Chapter 4 |
+| Leaves | A compressed WOTS+ public key | Chapter 11 |
+| Public key | The root of a Merkle tree | Chapter 11 |
+| Every hash call | Takes a public seed and an address | Chapter 14 |
+| State | An index saying which leaf to use next | Chapter 11 {/* src:rfc8391 */} |
+
+XMSS calls the counter the index, and calls the public seed SEED. The secret seed from chapter 4 is a different value, and it stays secret. {/* src:rfc8391 */}
+
+## The example parameter set
+
+Each parameter set is named after its hash function, its tree height and its output length in bits. We'll use XMSS-SHA2_10_256: SHA-256, a tree of height 10 and 32-byte values. Every XMSS parameter set uses $w = 16$, so with 32-byte values there are 67 chains, as in chapter 8. A tree of height 10 has 1,024 leaves, so this key can sign 1,024 messages. {/* src:rfc8391 */}
+
+## Keys
+
+The public key is a 4-byte identifier for the parameter set, followed by the 32-byte root and the 32-byte SEED. The verifier needs SEED because every hash in the scheme includes it. {/* src:rfc8391 */}
+
+The private key holds the index, the WOTS+ private keys, a second secret key used to randomise the message hash, and a copy of the root and SEED. The index starts at 0. In practice, Alice derives the WOTS+ keys from a secret seed as in chapter 4, so she only has to store the seed. There's no fixed format for the private key, because only Alice uses it. {/* src:rfc8391 */}
+
+To generate the key, Alice computes all 1,024 leaves and builds the tree, as in chapter 12. For this parameter set that's about 1.2 million chain and tree hashes. {/* src:rfc8391 */}
+
+## How each hash is computed
+
+XMSS uses SHA-256 in four different roles: the chain steps, the tree nodes, the message hash and a pseudorandom function for deriving values. To keep these apart, each role puts a different 32-byte prefix in front of its input: the number 0, 1, 2 or 3 written as 32 bytes. So a chain step and a tree node never hash the same input, even if the values happen to match. {/* src:rfc8391 */}
+
+Each chain step also uses a key and a mask, as in chapter 14. Each tree node uses a key and two masks, one for each of its two inputs. Alice derives all of these by applying the pseudorandom function to SEED and a 32-byte address. For a chain step, the address looks like this: {/* src:rfc8391 */}
+
+| Field | Size | Value for a chain step |
+| --- | --- | --- |
+| Layer | 4 bytes | 0 in XMSS |
+| Tree | 8 bytes | 0 in XMSS |
+| Type | 4 bytes | 0, meaning a one-time signature hash |
+| Leaf | 4 bytes | which WOTS+ key pair |
+| Chain | 4 bytes | which of the 67 chains |
+| Step | 4 bytes | which step on the chain |
+| Key or mask | 4 bytes | 0 to derive the key, 1 to derive the mask {/* src:rfc8391 */} |
+
+Addresses for tree nodes have type 2, and record the node's height and index in place of the leaf, chain and step. In XMSS the layer and tree fields are always 0. They're used by XMSS^MT. {/* src:rfc8391 */}
+
+## Compressing a leaf
+
+In chapter 8 we compressed a Winternitz public key by hashing all its chain ends together. XMSS instead hashes the 67 chain ends in pairs, in a small tree of its own called an L-tree. The root of the L-tree is the leaf of the main tree. This way, every hash in the tree part of XMSS takes two 32-byte inputs. L-tree hashes have addresses of type 1, which record the leaf and the height and index of the node within the L-tree. {/* src:rfc8391 */}
+
+Because 67 isn't a power of 2, the pairs don't always come out even. When a level has an odd number of values, the last one moves up to the next level unchanged. Here is the rule on a small example with 5 chain ends:
+
+<LTree count={5} caption="An L-tree over 5 chain ends. Each solid pair of lines is one hash. A dashed line is a value that moves up a level unchanged, because its level had an odd number of values." />
+
+For the 67 chain ends in XMSS, the levels work out like this: {/* src:rfc8391 */}
+
+| Level | Values | Hashes |
+| --- | --- | --- |
+| 0 | 67 | 33, with 1 left over |
+| 1 | 34 | 17 |
+| 2 | 17 | 8, with 1 left over |
+| 3 | 9 | 4, with 1 left over |
+| 4 | 5 | 2, with 1 left over |
+| 5 | 3 | 1, with 1 left over |
+| 6 | 2 | 1 |
+| 7 | 1 | the leaf {/* src:rfc8391 */} |
+
+That's 66 hashes in all, one fewer than the number of chain ends.
+
+## Hashing the message
+
+XMSS doesn't sign the message directly. It signs a 32-byte digest computed from the message together with three other values:
+
+- a random-looking value $r$, which Alice computes from her second secret key and the index,
+- the root from her public key,
+- the index of the leaf she's signing with.
+
+Alice puts $r$ in the signature so the verifier can recompute the digest. Because $r$ depends on a secret key, an attacker can't predict the digest of a message before Alice signs it. So an attacker who chooses the messages Alice signs, as in chapter 3, can't search in advance for two messages with the same digest. Including the root and the index means each digest is tied to one key and one leaf. This also protects the message hash against multi-target attacks, as in chapter 14. {/* src:rfc8391 */}
+
+## Signing and verifying
+
+Suppose Alice's index is 5. To sign a message, she:
+
+1. computes $r$ and the message digest,
+2. signs the digest with WOTS+ key pair 5,
+3. computes the authentication path for leaf 5,
+4. sets the index to 6 and saves it.
+
+Alice must not release the signature until she has saved the updated index, which is the rule from chapter 11. {/* src:rfc8391 */}
+
+The signature contains:
+
+| Part | Size |
+| --- | --- |
+| The index | 4 bytes |
+| $r$ | 32 bytes |
+| The WOTS+ signature, one value per chain | $67 \times 32 = 2{,}144$ bytes |
+| The authentication path, one node per height | $10 \times 32 = 320$ bytes |
+| Total | 2,500 bytes {/* src:rfc8391 */} |
+
+The verifier recomputes the digest from $r$, the root, the index and the message. They walk each chain to its end to get the WOTS+ public key, and compress the chain ends with the L-tree to get leaf 5. They then hash up the tree with the authentication path and compare the result with the root in the public key. {/* src:rfc8391 */}
+
+The other parameter sets that use SHA-256 and 32-byte values change only the tree height. A taller tree can sign more messages, but its signatures are slightly larger and its key takes much longer to generate. The last column counts the chain and tree hashes: {/* src:rfc8391 */}
+
+| Parameter set | Signatures | Signature size | Hashes to generate the key |
+| --- | --- | --- | --- |
+| XMSS-SHA2_10_256 | 1,024 | 2,500 bytes | about 1.2 million |
+| XMSS-SHA2_16_256 | 65,536 | 2,692 bytes | about 79 million |
+| XMSS-SHA2_20_256 | about 1 million | 2,820 bytes | about 1.3 billion {/* src:rfc8391 */} |
+
+## XMSS^MT
+
+XMSS^MT is XMSS arranged as a hypertree, as in chapter 13. There are $d$ layers of XMSS trees, all the same height. The leaves of each layer sign the roots of the trees below, and the bottom layer signs message digests. The parameter set names add the number of layers, so XMSSMT-SHA2_60/3_256 has a total height of 60 split into 3 layers of trees of height 20. {/* src:rfc8391 */}
+
+Most of XMSS stays the same:
+
+- The public key is still an identifier, the root of the top tree and SEED.
+- The index counts across all the leaves of the bottom layer. As in chapter 13, its lower bits pick the leaf in a bottom tree and its higher bits pick which tree.
+- The layer and tree fields of the address are now used, so every hash in every tree has its own address.
+- The message is hashed once, as in XMSS. The upper layers sign roots, which are already 32-byte values.
+
+A signature contains the index, $r$, and then one WOTS+ signature and one authentication path for each layer, starting from the bottom. The verifier works up from the bottom layer, as in chapter 13, and compares the final root with the public key. {/* src:rfc8391 */}
+
+Here are a few of the XMSS^MT parameter sets, with the hashes for key generation counted in the same way:
+
+| Parameter set | Signatures | Signature size | Hashes to generate the key |
+| --- | --- | --- | --- |
+| XMSSMT-SHA2_20/2_256 | about 1 million | 4,963 bytes | about 2.5 million |
+| XMSSMT-SHA2_20/4_256 | about 1 million | 9,251 bytes | about 155,000 |
+| XMSSMT-SHA2_60/3_256 | $2^{60}$ | 8,392 bytes | about 3.8 billion |
+| XMSSMT-SHA2_60/12_256 | $2^{60}$ | 27,688 bytes | about 464,000 {/* src:rfc8391 */} |
+
+The first two rows can sign as many messages as XMSS-SHA2_20_256. Their keys take hundreds or thousands of times fewer hashes to generate, but their signatures are larger. The last two rows show the same trade-off at a total height of 60.
+
+## What to remember
+
+- XMSS is the Merkle signature scheme from chapter 11 built from WOTS+ with $w = 16$, keys derived from a secret seed, and tweakable hashes keyed from a public seed and a 32-byte address.
+- The public key is a parameter set identifier, the root and the public seed. The private key holds the index, the WOTS+ keys or a seed to derive them, and a key for randomising the message hash.
+- Each leaf is the root of an L-tree over the 67 chain ends.
+- Alice signs a digest of the message, a random value $r$, the root and the index, and includes $r$ in the signature.
+- A signature is the index, $r$, a WOTS+ signature and an authentication path: 2,500 bytes for a tree of height 10.
+- XMSS^MT arranges XMSS trees as a hypertree, using the layer and tree fields of the address. Its parameter sets trade key generation time against signature size. {/* src:rfc8391 */}
+
+## Checkpoint questions
+
+1. Which values in an XMSS public key does the verifier use, and for what?
+2. Why does XMSS put a different prefix in front of the input for each of its four uses of SHA-256?
+3. How many hashes does an L-tree need to compress 67 chain ends, and why that number?
+4. Why does Alice include $r$ in the signature, and why can't an attacker predict it?
+5. Work out the size of an XMSS-SHA2_16_256 signature from its parts.
+6. In XMSSMT-SHA2_60/3_256, how many bits of the index choose the leaf in the bottom tree? {/* src:rfc8391 */}

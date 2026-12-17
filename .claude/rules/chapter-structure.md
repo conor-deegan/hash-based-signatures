@@ -130,6 +130,8 @@ Props: `height` (required), `leaf` (colours the authentication path and the node
 the verifier recomputes), `used` (greys out leaves below this index),
 `leafName` (labels each leaf, such as `pk` for pk with subscript 0),
 `positionLabels` (writes (height, index) in each node; heights 1 to 3),
+`nodeNumbers` (writes LMS node numbers: 1 at the root, children of node r are
+2r and 2r+1; heights 1 to 3),
 `rootLabel`, `signatureLabel` (legend text for the values in the signature,
 default "authentication path"; override it before that term is taught),
 `legend`, `caption`. Positions follow the course convention: height
@@ -161,6 +163,18 @@ of these leaves has been added), `columns` (panels per row, default 2),
 `legend`, `caption`. Blue nodes are on the stack, grey nodes have been hashed
 into their parent and discarded, and plain nodes are not computed yet. Each
 panel lists the stack underneath, with nodes written by the leaves they cover.
+
+`<LTree>` draws an L-tree, the unbalanced tree XMSS uses to compress chain ends
+into a leaf:
+
+```jsx
+<LTree count={5} caption="An L-tree over 5 chain ends" />
+```
+
+Props: `count` (required, 2 to 9 values at the bottom), `bottomLabel` (default
+"chain ends"), `topLabel` (default "leaf"), `caption`. Values are hashed in
+pairs; when a level has an odd number of values, the last one moves up
+unchanged, drawn with a dashed line.
 
 `demo.mdx` shows every component in the dev server. It is hidden in production.
 

@@ -6,7 +6,7 @@ chapter: '13'
 status: 'published'
 ---
 
-In chapter 12 we saw that Alice has to compute every leaf of her tree to get the public key. A tree of height 20 takes a little over a minute, and each extra level doubles that. To sign more messages under one public key without paying that cost up front, Alice can use one-time keys to sign the roots of other trees.
+To compute the root of a Merkle tree, Alice has to compute every leaf. For a tree of height 20 that takes a little over a minute, and each extra level doubles it. In a hypertree, Alice's one-time keys sign the roots of other trees, so she only has to compute the leaves of one small tree to generate her key.
 
 ## Signing the root of another tree
 

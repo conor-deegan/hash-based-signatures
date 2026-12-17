@@ -12,7 +12,7 @@ sources:
   - wotsplus: https://huelsing.net/wordpress/wp-content/uploads/2013/05/wotsspr.pdf
 ---
 
-Every signature Alice makes reveals dozens of hash values, and over the life of a key she reveals millions of them. An attacker who can find a preimage of any one of those values doesn't need to aim at a particular one. We'll look at how much easier that makes the attacker's job, and how the standardised schemes prevent it.
+Each signature reveals many hash values, and an attacker looking for a preimage can try to match any of them rather than one particular value. We'll look at how much this reduces security, and how we can prevent it by making every hash call different.
 
 ## One target or many
 

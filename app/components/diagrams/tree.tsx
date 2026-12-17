@@ -18,6 +18,7 @@ export type TreeOptions = {
   plainRootRole?: Role; // role of the root when no leaf is selected
   leafName?: string; // label under each leaf, subscripted with its index
   positionLabels?: boolean; // write (height, index) inside each node
+  nodeNumbers?: boolean; // write the LMS node number: 1 at the root, 2r and 2r+1 below r
   keyPrefix: string;
 };
 
@@ -93,7 +94,13 @@ export function drawTree(o: TreeOptions): TreeResult {
           y={y(level)}
           r={r}
           role={role}
-          label={o.positionLabels ? `${level},${i}` : undefined}
+          label={
+            o.positionLabels
+              ? `${level},${i}`
+              : o.nodeNumbers
+                ? `${2 ** (o.height - level) + i}`
+                : undefined
+          }
           fontSize={r >= 15 ? 10 : 8}
         />,
       );

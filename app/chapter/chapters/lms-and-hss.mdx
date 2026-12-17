@@ -3,7 +3,173 @@ title: 'LMS and HSS'
 publishedAt: '2026-12-14'
 summary: 'The stateful scheme specified in RFC 8554, and how it differs from XMSS.'
 chapter: '16'
-status: 'draft'
+status: 'published'
+sources:
+  - rfc8554: https://www.rfc-editor.org/rfc/rfc8554.txt
+  - rfc8391: https://www.rfc-editor.org/rfc/rfc8391.txt
 ---
 
-Map LMS and LM-OTS onto the building blocks already taught, and HSS onto the hypertree. Compare the design choices with XMSS, especially how each scheme separates hash calls.
+LMS is the other standardised stateful scheme. Like XMSS, it's the Merkle signature scheme from chapter 11 built from a Winternitz one-time signature, and its multi-tree version, HSS, is a hypertree as in chapter 13. We'll go through how LMS works with one parameter set, then compare its design choices with XMSS. {/* src:rfc8554 */}
+
+## The parts we already know
+
+| Part of LMS | What it is | Where we saw it |
+| --- | --- | --- |
+| One-time signatures | LM-OTS, a Winternitz variant | Chapters 8 and 9 |
+| Secret values | Random, or derived from a secret seed | Chapter 4 |
+| Leaves | A hash of an LM-OTS public key | Chapter 11 |
+| Public key | The root of a Merkle tree | Chapter 11 |
+| Every hash call | Includes a key identifier and a position | Chapter 14 |
+| State | The number of the next leaf to use | Chapter 11 {/* src:rfc8554 */} |
+
+LMS calls the counter $q$, the leaf number. In place of a public seed, each key pair has a random 16-byte identifier, which we'll write as $I$. {/* src:rfc8554 */}
+
+## The example parameter set
+
+LMS names the one-time signature and the tree separately. We'll use LMOTS_SHA256_N32_W4 for the one-time signature: SHA-256, 32-byte values and $w = 4$. As we saw in chapter 9, LMS counts $w$ in bits, so $w = 4$ means each chain signs 4 bits and has 15 steps. That's the same as $w = 16$ in XMSS, and gives 67 chains. {/* src:rfc8554 */}
+
+For the tree we'll use LMS_SHA256_M32_H10: SHA-256, 32-byte nodes and a tree of height 10. So the key can sign 1,024 messages, the same as the XMSS example in chapter 15. {/* src:rfc8554 */}
+
+## How each hash is computed
+
+LMS separates its hash calls by putting the identifier and the position at the front of every hash input. There are no keys or masks. A chain step hashes these bytes: {/* src:rfc8554 */}
+
+| Field | Size | Value for a chain step |
+| --- | --- | --- |
+| Identifier $I$ | 16 bytes | the same for every hash in this key pair |
+| Leaf number $q$ | 4 bytes | which LM-OTS key pair |
+| Chain | 2 bytes | which of the 67 chains |
+| Step | 1 byte | which step on the chain |
+| Value | 32 bytes | the value being hashed {/* src:rfc8554 */} |
+
+So each chain step is a single SHA-256 call on 55 bytes. The identifier makes hashes in different key pairs different, and the leaf, chain and step make hashes within one key pair different. This is the tweakable hash from chapter 14, with $I$ as the public parameter and the position as the tweak. {/* src:rfc8554 */}
+
+The other hashes in LMS use a fixed 2-byte value in place of the chain number:
+
+| Value | Used for |
+| --- | --- |
+| 0x8080 | Compressing an LM-OTS public key |
+| 0x8181 | Hashing the message |
+| 0x8282 | Computing a leaf of the tree |
+| 0x8383 | Computing any other node of the tree {/* src:rfc8554 */} |
+
+Chain numbers only go up to 264, and these values are all above 32,768, so a chain step can never have the same input layout as one of the other hashes. {/* src:rfc8554 */}
+
+## Leaves and tree nodes
+
+LM-OTS compresses its public key as in chapter 8: Alice hashes all 67 chain ends together in one call, after $I$, $q$ and 0x8080. The leaf of the tree is a hash of that value, after $I$, the leaf's node number and 0x8282. {/* src:rfc8554 */}
+
+LMS doesn't record a node's height and index. Instead it numbers the nodes, starting with 1 at the root. The children of node $r$ are nodes $2r$ and $2r + 1$:
+
+<MerkleTree height={3} nodeNumbers legend={false} caption="Node numbers in an LMS tree of height 3. The leaves are nodes 8 to 15." />
+
+In a tree of height 10 the leaves are nodes 1,024 to 2,047, so leaf $q$ is node $1{,}024 + q$. Every node has its own number, and that number goes into its hash, between $I$ and 0x8282 or 0x8383. {/* src:rfc8554 */}
+
+## Hashing the message
+
+To sign a message, Alice picks 32 random bytes, called $C$. The digest is the hash of $I$, $q$, 0x8181, $C$ and the message. She signs the digest with LM-OTS, computing a checksum as in chapter 8, and puts $C$ in the signature so the verifier can recompute the digest. {/* src:rfc8554 */}
+
+As in XMSS, an attacker can't predict the digest of a message before Alice signs it. The difference is where the randomness comes from. XMSS derives its random value from a secret key and the index, so signing the same message at the same index always gives the same value. LMS needs fresh random bytes every time Alice signs, so it relies on a good random number generator. {/* src:rfc8554 */} {/* src:rfc8391 */}
+
+## Keys and signatures
+
+The public key is 56 bytes:
+
+| Part | Size |
+| --- | --- |
+| Tree parameter set | 4 bytes |
+| LM-OTS parameter set | 4 bytes |
+| Identifier $I$ | 16 bytes |
+| Root | 32 bytes {/* src:rfc8554 */} |
+
+The private key has no fixed format, because only Alice uses it. It holds $q$, which starts at 0, and the LM-OTS secret values. Alice can pick these at random, or derive them from a secret seed as in chapter 4. If she derives them, each one is a hash of $I$, $q$, the chain number, the byte 0xff and the seed. {/* src:rfc8554 */}
+
+Suppose $q$ is 5. Alice signs with LM-OTS key pair 5, computes the authentication path for leaf 5, and saves $q = 6$ before releasing the signature. The signature contains:
+
+| Part | Size |
+| --- | --- |
+| The leaf number $q$ | 4 bytes |
+| LM-OTS parameter set | 4 bytes |
+| $C$ | 32 bytes |
+| The LM-OTS signature, one value per chain | $67 \times 32 = 2{,}144$ bytes |
+| Tree parameter set | 4 bytes |
+| The authentication path | $10 \times 32 = 320$ bytes |
+| Total | 2,508 bytes {/* src:rfc8554 */} |
+
+That's 8 bytes more than the XMSS signature in chapter 15, for the two parameter set fields. {/* src:rfc8391 */}
+
+The verifier recomputes the digest from $C$ and the message, walks each chain to its end, and hashes the 67 chain ends to get the LM-OTS public key. From that they compute leaf 5, hash up the tree with the authentication path, and compare the result with the root. They also check that both parameter set fields match the public key. {/* src:rfc8554 */}
+
+## Choosing the parameters
+
+LMS lets Alice choose $w$, where XMSS fixes it. With a tree of height 10, the choices give: {/* src:rfc8554 */}
+
+| $w$ | Chains | Steps per chain | Signature size | Chain steps per leaf |
+| --- | --- | --- | --- | --- |
+| 1 | 265 | 1 | 8,844 bytes | 265 |
+| 2 | 133 | 3 | 4,620 bytes | 399 |
+| 4 | 67 | 15 | 2,508 bytes | 1,005 |
+| 8 | 34 | 255 | 1,452 bytes | 8,670 {/* src:rfc8554 */} |
+
+This is the trade-off from chapter 9. The last column is the cost of computing one leaf, so it also sets how long key generation takes. With $w = 8$ it's more than 8 times the cost of $w = 4$.
+
+The tree height can be 5, 10, 15, 20 or 25. As in chapter 12, each extra level doubles both the number of signatures and the key generation time. {/* src:rfc8554 */}
+
+## HSS
+
+HSS arranges LMS trees as a hypertree, as in chapter 13. Take two levels, both using the example parameter sets. The top tree's 1,024 leaves each sign the public key of a bottom tree, and each bottom tree signs 1,024 messages, so the key can sign about a million messages. HSS allows between 1 and 8 levels. {/* src:rfc8554 */}
+
+The public key is the number of levels, as 4 bytes, followed by the top tree's 56-byte LMS public key. {/* src:rfc8554 */}
+
+A signature starts with the number of signed public keys, as 4 bytes, which is one less than the number of levels. Then, for each level except the bottom, it has an LMS signature and the public key it signs. It ends with the bottom tree's signature on the message:
+
+| Part | Size |
+| --- | --- |
+| Number of signed public keys | 4 bytes |
+| Top tree's signature on the bottom tree's public key | 2,508 bytes |
+| Bottom tree's public key | 56 bytes |
+| Bottom tree's signature on the message | 2,508 bytes |
+| Total | 5,076 bytes {/* src:rfc8554 */} |
+
+The verifier checks the top signature against the public key, then checks the bottom signature against the public key it has just verified. {/* src:rfc8554 */}
+
+Each level has its own current tree and its own leaf number. When Alice uses up a bottom tree, she generates a new one, with a new identifier, and signs its public key with the next leaf of the tree above. Every tree's key pair and identifier must be generated independently of the others. {/* src:rfc8554 */}
+
+Different levels can also use different parameter sets. For example, the top tree could have height 15 and the bottom trees height 10. A level can't change its parameter set once Alice has started using the key. {/* src:rfc8554 */}
+
+## Comparing LMS and XMSS
+
+The two schemes are built from the same parts, but make different choices:
+
+| | XMSS | LMS |
+| --- | --- | --- |
+| Separating hash calls | A key and masks derived from SEED and an address | $I$ and the position at the front of the input |
+| SHA-256 calls per chain step | 3: derive the key, derive the mask, hash | 1 |
+| Compressing the chain ends | An L-tree of 66 hashes | One hash over all 67 |
+| Message randomness | Derived from a secret key and the index | Fresh random bytes |
+| Winternitz parameter | Fixed | Chosen per key |
+| What each upper tree signs | The root of the tree below | The whole public key of the tree below |
+| Trees in a hypertree | Share SEED, told apart by the address | Each has its own $I$ {/* src:rfc8554 */} {/* src:rfc8391 */} |
+
+Since each chain step and tree node is one SHA-256 call, LMS does about a third as many hash calls as XMSS for the same tree. {/* src:rfc8554 */} {/* src:rfc8391 */}
+
+The two schemes also have different security arguments. The argument for LMS assumes SHA-256 behaves like a function chosen at random, which is called the random oracle model. XMSS uses its keys and masks so that its argument can rely on narrower properties. Its keyed hash functions must be second-preimage resistant even when the attacker has many targets, and its pseudorandom function must behave like a random one. {/* src:rfc8554 */} {/* src:rfc8391 */}
+
+## What to remember
+
+- LMS is the Merkle signature scheme from chapter 11, built from LM-OTS, a Winternitz variant where $w$ counts bits per digit.
+- Every hash input starts with the key pair's 16-byte identifier $I$ and a position, so each hash call is different without keys or masks.
+- Tree nodes are numbered from 1 at the root, with the children of node $r$ numbered $2r$ and $2r + 1$.
+- The message digest includes 32 fresh random bytes $C$, which go in the signature.
+- With $w = 4$ and a tree of height 10, the public key is 56 bytes and a signature is 2,508 bytes.
+- HSS arranges LMS trees as a hypertree with up to 8 levels. Each upper tree signs the full public key of the tree below, and each tree has its own identifier.
+- LMS does about a third as many SHA-256 calls as XMSS, and its security argument assumes SHA-256 behaves like a random function. {/* src:rfc8554 */}
+
+## Checkpoint questions
+
+1. In LMS, what does $w = 2$ mean, and how many steps does each chain have?
+2. Which parts of a chain step's hash input make it different from every other chain step, in this key pair and in every other key pair?
+3. In an LMS tree of height 3, which node numbers are the children of node 5?
+4. Why can't a chain step hash have the same input layout as the hash of a tree node?
+5. Work out the size of an LMS signature with $w = 8$ and a tree of height 15.
+6. In a two-level HSS key, why does the signature include the bottom tree's public key? {/* src:rfc8554 */}
