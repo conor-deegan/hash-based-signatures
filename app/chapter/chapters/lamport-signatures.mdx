@@ -8,13 +8,13 @@ sources:
   - lamport79: https://lamport.azurewebsites.net/pubs/pubs.html#dig-sig
 ---
 
-Chapter 1 showed how Alice can sign a message that has been reduced to a single bit. She keeps two secret values, $x_0$ and $x_1$, publishes their hashes, and reveals $x_0$ or $x_1$ depending on the bit. The Lamport signature scheme extends this to messages of any length by applying the same idea to every bit of a hash of the message.
+In chapter 1, Alice signed a single bit by revealing one of two secret values, $x_0$ or $x_1$. She published the hashes of both values and revealed $x_0$ for 0 or $x_1$ for 1. A Lamport signature applies the same idea to each bit of a message's hash, so Alice can sign messages of any length.
 
 The scheme is named after Leslie Lamport, who proposed it around 1975 and described it in a 1979 technical report. {/* src:lamport79 */}
 
 ## From one bit to many bits
 
-Real messages have far more than one bit, and they come in all lengths. So Alice first hashes the message to get a fixed-length bit string,
+Since messages vary in length, Alice first hashes the message to get a fixed-length bit string,
 
 $$
 d = H(m)
@@ -28,7 +28,7 @@ We write $n$ for the number of bits in the digest and number the bit positions f
 
 ## Key generation
 
-For every bit position $i$ from 1 to $n$, Alice creates two secret values. She will reveal $x_{i,0}$ if bit $i$ of the digest is 0, and $x_{i,1}$ if it is 1. You can read $x_{i,b}$ as "the secret value for position $i$ and bit value $b$". She generates them at random, or derives them from a seed as in chapter 4.
+For every bit position $i$ from 1 to $n$, Alice creates two secret values. She will reveal $x_{i,0}$ if bit $i$ of the digest is 0, and $x_{i,1}$ if it is 1. Here $x_{i,b}$ is the secret value for position $i$ and bit value $b$. She generates them at random, or derives them from a seed as in chapter 4.
 
 She then hashes each secret value to get the matching public value:
 
@@ -59,7 +59,7 @@ The verifier never needs to know which secret values were not revealed. They onl
 
 ## A worked example
 
-Let's follow a signature through with a 4-bit digest. A real digest has hundreds of bits, and 4 bits would offer no security at all, but the steps are the same.
+We'll use a 4-bit digest so we can write out the whole signature. In practice we'd use hundreds of bits, as a 4-bit digest offers no security.
 
 Suppose Alice wants to sign a message $m$, and $H(m)$ gives the digest $1011$. So $d_1 = 1$, $d_2 = 0$, $d_3 = 1$ and $d_4 = 1$. For each position, Alice reveals the secret for the digest's bit, and the verifier checks it against the matching public value:
 
@@ -98,9 +98,9 @@ With a 256-bit digest and 32-byte secret and public values, the sizes are:
 | Public key | 512 | 16 KiB |
 | Signature | 256 | 8 KiB |
 
-The computation is light. Key generation hashes each of the 512 secret values once. Signing hashes the message and then just looks up 256 stored or derived values. Verification hashes the message and the 256 revealed values.
+To generate the keys, Alice hashes each of the 512 secret values once. Signing hashes the message and then just looks up 256 stored or derived values. Verification hashes the message and the 256 revealed values.
 
-The sizes are the main cost. An 8 KiB signature and a 16 KiB public key are large compared with the signatures most protocols are designed around, and the key can sign only one message.
+An 8 KiB signature and a 16 KiB public key are large compared with the signatures most protocols are designed around, and the key can sign only one message.
 
 ## What to remember
 

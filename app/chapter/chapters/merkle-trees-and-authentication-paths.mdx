@@ -6,13 +6,13 @@ chapter: '10'
 status: 'published'
 ---
 
-Chapter 1 sketched how many one-time public keys can be combined into a single value by hashing them together in pairs. This chapter looks at that structure, the Merkle tree, in detail. It works for any list of values, so for now the values are just data.
+In chapter 1 we combined several one-time public keys into a single value by hashing them in pairs. The tree we built is called a Merkle tree. We can use the same construction with any list of values, so we'll use arbitrary data for the examples here.
 
 ## Building the tree
 
 Start with eight values, $v_0$ to $v_7$. These are the leaves of the tree. Hash them in pairs: $v_0$ with $v_1$, $v_2$ with $v_3$, and so on. That gives four values, which are hashed in pairs again to give two, and those two are hashed together to give one value, the root.
 
-To talk about a particular node, we need names for positions in the tree. Throughout the course, a node's height is how many levels it sits above the leaves, so the leaves are at height 0 and the root of this tree is at height 3. Within each height, nodes are numbered from 0 on the left. We write $N_{h,i}$ for the node at height $h$ and index $i$.
+We measure a node's height by counting the levels up from the leaves, so the leaves are at height 0 and the root of this tree is at height 3. Within each height, nodes are numbered from 0 on the left. We write $N_{h,i}$ for the node at height $h$ and index $i$.
 
 <MerkleTree height={3} positionLabels caption="A tree of height 3. Each node is labelled (height, index). The leaves are at height 0 and the root is node (3, 0)." />
 
@@ -22,7 +22,7 @@ $$
 N_{h+1,i} = H(N_{h,2i} \| N_{h,2i+1})
 $$
 
-You can read this as: node $i$ at one height up is the hash of nodes $2i$ and $2i + 1$ below it. For example, $N_{1,2} = H(N_{0,4} \| N_{0,5})$. The order matters, because $H(a \| b)$ and $H(b \| a)$ are different values.
+In other words, node $i$ at one height up is the hash of nodes $2i$ and $2i + 1$ below it. For example, $N_{1,2} = H(N_{0,4} \| N_{0,5})$. The order matters, because $H(a \| b)$ and $H(b \| a)$ are different values.
 
 A tree of height $h$ has $2^h$ leaves. The root is a single hash value, however many leaves there are.
 
@@ -52,7 +52,7 @@ The path has one node per height, so a tree of height $h$ needs a path of $h$ no
 
 An attacker wants to convince the verifier that some other value, $v'_5$, is at position 5. They can supply any path they like. The verifier hashes $v'_5$ up the tree with that path, and accepts if the result equals the root.
 
-To see why this is hard, follow the attacker's calculation up the tree next to the real one. We write $N'$ for the nodes the attacker's calculation produces. Each step hashes the current node together with a sibling from the path:
+We can compare the attacker's calculation with the original one at each level of the tree. We write $N'$ for the nodes the attacker's calculation produces. Each step hashes the current node together with a sibling from the path:
 
 | Height | Real calculation | Attacker's calculation |
 | --- | --- | --- |
@@ -61,9 +61,9 @@ To see why this is hard, follow the attacker's calculation up the tree next to t
 | 2 | $N_{2,1} = H(N_{1,2} \| N_{1,3})$ | $N'_{2,1} = H(N'_{1,2} \| \ldots)$ |
 | 3 | root | must equal the root |
 
-The two calculations start with different values and must end with the same value. So at some step, the two results become equal for the first time. Suppose, for example, that $N'_{1,2}$ is still different from $N_{1,2}$, but $N'_{2,1}$ equals $N_{2,1}$. Then the attacker has two different inputs, one containing $N_{1,2}$ and one containing $N'_{1,2}$, that give the same hash. That is a collision in $H$.
+Since the two calculations start with different leaves and end at the same root, there must be a first level where the results agree. Suppose, for example, that $N'_{1,2}$ is still different from $N_{1,2}$, but $N'_{2,1}$ equals $N_{2,1}$. Then the attacker has two different inputs, one containing $N_{1,2}$ and one containing $N'_{1,2}$, that give the same hash. That is a collision in $H$.
 
-The same thing happens whichever step the results first become equal at. So a successful attacker has found a collision, and collision resistance rules this out. Once the root is published, no one can show a different value at any position. This property is called binding: the root binds every leaf.
+Whichever level the results first agree at, the attacker has found a collision. If $H$ is collision resistant, finding such a pair of inputs is infeasible. Once the root is published, no one can show a different value at any position. This property is called binding: the root binds every leaf.
 
 Collision resistance is the right property because the attacker may be the person who built the tree. Someone building a tree could search for a collision first, then put one of the colliding values in the tree and later reveal the other. As chapter 2 showed, that costs about $2^{n/2}$ hashes, so 128-bit security needs 256-bit hashes.
 

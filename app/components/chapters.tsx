@@ -47,8 +47,8 @@ export function Chapters() {
               const isDraft = chapter.status === "draft";
               const locked = isDraft && IS_PROD;
               const row = (
-                <article className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                  <h3 className="text-muted text-sm font-sans tabular-nums shrink-0">
+                <article className="flex items-baseline gap-3 sm:gap-4">
+                  <h3 className="text-muted text-sm font-sans tabular-nums shrink-0 w-6">
                     {chapter.chapter}
                   </h3>
                   <h3

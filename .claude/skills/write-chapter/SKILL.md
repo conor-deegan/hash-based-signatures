@@ -27,6 +27,11 @@ With a chapter slug (filename without `.mdx`), a chapter number, or a path:
 
 If the user does not specify, ask which chapter.
 
+For a request about voice or wording alone, use the `refine-chapter` workflow
+and "Language-only edits" in `.claude/rules/chapter-prose.md`. Skip the steps
+below that plan a new structure or replace the body. For new writing, read
+`app/page.tsx` and a nearby published chapter as examples of the author's voice.
+
 ## Step 1: Load the target chapter and its context
 
 Before writing anything, do this silently:

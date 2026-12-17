@@ -7,3 +7,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Course writing
+
+Before writing or editing course prose, read `.claude/rules/chapter-prose.md`,
+`.claude/rules/chapter-structure.md` and `.claude/rules/chapter-maths.md`.
+Use `app/page.tsx` and the published chapters as voice references. Write in
+plain British English as you'd explain the subject to a technical colleague.
+
+For a language pass, follow "Language-only edits" in the prose guide.
+Preserve the author's current content and structure. Flag technical issues
+separately. Run `just lint` and `just sources` on the edited chapters.

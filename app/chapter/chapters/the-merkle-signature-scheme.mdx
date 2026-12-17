@@ -3,7 +3,63 @@ title: 'The Merkle signature scheme'
 publishedAt: '2026-12-14'
 summary: 'Many one-time keys under one public key, and why the signer now has state.'
 chapter: '11'
-status: 'draft'
+status: 'published'
 ---
 
-Put one-time public keys at the leaves of a Merkle tree so the root becomes a single long-term public key. Follow a signature through: the one-time signature, the leaf index and the authentication path. Show why the signer must never reuse a leaf, which makes the scheme stateful.
+We can only safely sign one message with a Winternitz key. The Merkle signature scheme lets us use a different Winternitz key for each message while keeping a single public key for verification. We use the one-time public keys as the leaves of a Merkle tree and publish the root.
+
+## Keys
+
+Suppose Alice wants to sign eight messages. She generates eight Winternitz key pairs, numbered 0 to 7, and compresses each public key to a single hash value as in chapter 8. She uses these eight values as the leaves of a tree of height 3 and publishes the root.
+
+<MerkleTree height={3} leafName="pk" caption="Eight one-time public keys, pk0 to pk7, as the leaves of a tree. The root is Alice's public key." />
+
+Alice doesn't need to store eight separate private keys. She can derive the secret starting values for all the chains from a single seed, as we saw in chapter 4. Her private key consists of the seed and a counter that tells her which leaf to use next. She sets the counter to 0.
+
+## Signing and verifying
+
+After Alice has signed five messages, the counter is at 5. To sign the sixth message, she:
+
+1. computes the digest of the message and signs it with one-time key 5, as in chapter 8,
+2. adds the index 5 and the authentication path for leaf 5,
+3. sets the counter to 6.
+
+<MerkleTree height={3} leaf={5} used={5} leafName="pk" caption="The sixth signature uses leaf 5. Leaves 0 to 4 are already used, and the signature carries the authentication path for leaf 5." />
+
+The verifier can work out $pk_5$ from the message and the one-time signature. As in chapter 8, they hash each revealed value to the end of its chain. They then hash the chain ends together to get the compressed public key at leaf 5. Using the index and the authentication path, they recompute the root as in chapter 10 and check that it matches Alice's public key.
+
+If the signature doesn't match the message, the verifier will normally get different chain ends. The value at leaf 5 and the root then come out differently, and the verifier rejects the signature.
+
+With a tree of height 20 and 32-byte values, Alice can sign about a million messages. Each signature contains the one-time signature, the leaf index and 20 hashes from the authentication path. With $w = 16$, the one-time signature takes up 2,144 bytes and the path takes up 640 bytes. Including the index, that's about 2.7 KiB per signature. Alice's public key is still just the 32-byte root.
+
+## Why the scheme is secure
+
+Suppose an attacker produces a signature on a message Alice hasn't signed. If the verifier computes the correct public key for the leaf, the attacker has forged a one-time signature under that key. If the verifier computes a different value for the leaf but still gets the same root, the attacker has found a collision in $H$, as we saw in chapter 10.
+
+This argument assumes that $H$ is collision resistant and that each one-time key is only used once. If Alice signs two messages with leaf 5, the second assumption no longer holds.
+
+For each chain, including the checksum chains, an attacker can take the earlier of the two values revealed in the signatures and hash forwards from there. They can then sign any digest whose digits and checksum digits are each at least the smaller of the two signed values. As in chapter 8, they hash candidate messages until they find one. They can reuse the authentication path for leaf 5, since it depends only on the tree and the leaf index.
+
+## The signer has state
+
+Each time Alice signs a message, she updates the counter in her private key. If she restores an old copy of the key, she also restores the old counter and may end up using the same leaf twice.
+
+Suppose Alice sends the sixth signature and her machine crashes before she saves the new counter value. When she restarts, the counter still reads 5, so she'll use leaf 5 again. If she saves the counter value 6 before sending the signature, she'll restart at leaf 6. She might lose the use of leaf 5 if the signature was never sent, but she won't reuse it.
+
+We call this a stateful signature scheme because the signer has to keep track of which keys she's used. A tree of height $h$ has $2^h$ leaves, so there's a limit on how many messages Alice can sign. Once the counter reaches $2^h$, she needs a new key.
+
+## What to remember
+
+- The Merkle signature scheme puts compressed one-time public keys at the leaves of a Merkle tree, and the root is the public key.
+- A signature is a one-time signature, the leaf index and the authentication path. The verifier recomputes the one-time public key from the signature and hashes it up to the root.
+- To forge a Merkle signature, an attacker would have to forge a one-time signature or find a collision in $H$.
+- The counter records which leaf to use next. The signer must save the updated counter before releasing each signature to avoid reusing a one-time key after a crash.
+- This makes the scheme stateful, and a tree of height $h$ can sign at most $2^h$ messages.
+
+## Checkpoint questions
+
+1. What does Alice store as her private key, and what does she publish?
+2. List the parts of a signature made with leaf 3 of a tree of height 3.
+3. The verifier is never sent the one-time public key. How do they get the value at the leaf?
+4. Alice signs with leaf 5, crashes before saving her counter, and restarts. What goes wrong, and how does saving first prevent it?
+5. How many messages can a key with a tree of height 10 sign?

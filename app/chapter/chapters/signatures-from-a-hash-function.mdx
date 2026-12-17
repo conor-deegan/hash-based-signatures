@@ -15,25 +15,25 @@ sources:
 
 This course is about hash-based signatures: digital signature schemes built entirely from a cryptographic hash function.
 
-This chapter is an overview. It introduces the main ideas using small examples, and each of them is covered in detail in its own chapter, so there is no need to understand everything here right away.
+We'll start with a few small examples to give you an overview of how these schemes work. We'll cover each idea in more detail in its own chapter.
 
 ## A signature for a single message
 
-A cryptographic hash function, which we write as $H$, takes an input of any length and produces a short output of fixed size, such as 256 bits. Computing $H(x)$ from $x$ is easy. Going the other way is not: given an output $y$, it is infeasible to find any input $x$ with $H(x) = y$. This property is called preimage resistance.
+A cryptographic hash function, which we write as $H$, takes an input of any length and produces a short output of fixed size, such as 256 bits. It's easy to compute $H(x)$ given $x$, but given only the output $y$, it is infeasible to find any input $x$ with $H(x) = y$. This property is called preimage resistance.
 
-Let's start with a very simple example. Suppose Alice wants to be able to sign a single, predetermined message, "approve".
+Suppose Alice wants to sign a single, predetermined message, "approve".
 
 Alice generates a random 256-bit value $x$ and computes $y = H(x)$. She keeps $x$ private and publishes $y$ as her public key. The message itself is not hashed or used in the signature. Alice and anyone verifying agree in advance that $y$ stands for "approve", so revealing $x$ can only mean that Alice approves.
 
-To sign the message, Alice simply reveals $x$. Anyone can now verify the signature by hashing $x$ and checking that the result is equal to $y$.
+To sign the message, Alice reveals $x$. Anyone can now verify the signature by hashing $x$ and checking that the result is equal to $y$.
 
 <HashChain length={1} revealed={0} verify labels={["x", "y"]} caption="Alice's signature is the value x. The verifier computes H(x) and compares it with her public key y." />
 
-Why does this work? Anyone attempting to forge a signature before Alice reveals $x$ would need to find a value that hashes to $y$, which is exactly what preimage resistance rules out. The verifier needs no secret information, only $y$ and the ability to compute $H$.
+To forge a signature before Alice reveals $x$, someone would have to find a value that hashes to $y$. Preimage resistance makes this infeasible. The verifier needs no secret information, only $y$ and the ability to compute $H$.
 
-This is the idea behind every scheme in the course. The signer publishes hashes of secret values, and signs by revealing some of those secret values. Anyone can check the revealed values against the public key, but nobody else can produce them.
+In each of the schemes we'll look at, the signer publishes hashes of secret values and signs by revealing some of those values. Anyone can check the revealed values against the public key, but nobody else can produce them.
 
-The scheme has two obvious limitations. It can only sign one message, fixed in advance, and it can only be used once. After Alice has revealed $x$, anyone who has seen the signature can present $x$ again, so $y$ can no longer show that Alice approved anything new.
+Alice can only sign the message she agreed on in advance, and she can only do so once. After Alice has revealed $x$, anyone who has seen the signature can present $x$ again, so $y$ can no longer show that Alice approved anything new.
 
 ## Signing different messages
 
@@ -43,13 +43,13 @@ Suppose for now that every message Alice might sign is reduced to a single bit, 
 
 Real schemes extend this idea to messages of any length. They use many more secret values, and each message leads the signer to reveal a different combination of them.
 
-The second limitation remains. In the one-bit example, if Alice signs one message whose bit is 0 and another whose bit is 1, she has revealed both $x_0$ and $x_1$. Anyone can now sign any message on her behalf. Real schemes have the same problem. Each signature reveals more of Alice's secret values, and after two signatures an attacker may be able to combine them into a signature on a message Alice never signed.
+If Alice uses the same key to sign one message whose bit is 0 and another whose bit is 1, she's revealed both $x_0$ and $x_1$. Anyone can now sign any message on her behalf. With more secret values, an attacker may still be able to combine values from two signatures to sign a message Alice never signed.
 
 A key that can safely be used for only one signature is called a one-time signature key.
 
 ## Signing many messages with one public key
 
-A one-time key is not much use on its own, because Alice wants a single public key that she can use for many signatures. Hash-based schemes solve this by generating many one-time keys and combining their public keys into one value by hashing.
+Alice wants people to be able to verify many signatures using a single public key. She can generate a separate one-time key for each message and hash the corresponding public keys together.
 
 Start with two one-time keys, with public keys $pk_0$ and $pk_1$. Alice publishes a single value, the hash of the two joined together:
 
@@ -67,7 +67,7 @@ With more one-time keys, Alice hashes their public keys in pairs, then hashes th
 
 A signature now has to include enough hash values from the tree for the verifier to recompute the root, in the same way as in the two-key example. Because the tree halves in size at each level, this is only one value per level. A tree with a million one-time keys has 20 levels, so the signature includes 20 hash values.
 
-Together with the one-time signature itself, this makes hash-based signatures large, typically several kilobytes. The public key, on the other hand, is just the root of the tree, a single hash value.
+Together with the one-time signature itself, this makes hash-based signatures large, typically several kilobytes. In this example the public key is the root of the tree, a single hash value.
 
 ## Never reusing a one-time key
 
@@ -81,7 +81,7 @@ This means the private key now includes state that must never go backwards. If t
 
 There are two standardised stateful schemes, called XMSS and LMS. Because their state is difficult to manage reliably, the official guidance on them describes them as unsuitable for general use. {/* src:rfc8391 */} {/* src:rfc8554 */} {/* src:sp800208 */}
 
-In a stateless scheme, Alice does not keep a counter. Instead, she picks the key for each signature at random from a set of keys so large that she is unlikely ever to pick the same one twice. The keys are also built so that the rare repeat does not break the scheme.
+In a stateless scheme, Alice does not keep a counter. Instead, she picks the key for each signature at random from a set of keys so large that she is unlikely ever to pick the same one twice. If she does pick the same key twice, the scheme is designed so that this doesn't break it.
 
 The standardised stateless scheme is called SLH-DSA, short for Stateless Hash-Based Digital Signature Algorithm. It needs no state, but its signatures are larger and slower to produce than those of stateful schemes. {/* src:fips205 */}
 

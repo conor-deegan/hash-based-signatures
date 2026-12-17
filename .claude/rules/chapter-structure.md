@@ -74,9 +74,13 @@ they are an alternative to. It says plainly that it is an overview and that each
 idea is covered in detail in its own chapter, and it is written for a reader who
 has never heard of XMSS, LMS or SLH-DSA.
 
-A "By the end of this chapter, you should understand..." sentence is optional.
-Use it only when a chapter covers several distinct things and one sentence of
-scope genuinely helps the reader; never as a formula.
+Where a short overview helps, say plainly what we'll do. Avoid a formula
+such as "By the end of this chapter...". Use the current published chapters
+as examples of how much context an opening needs.
+
+Apply the structural suggestions below when drafting or revising structure.
+For a language pass, keep the existing structure and follow "Language-only
+edits" in `chapter-prose.md` throughout.
 
 ## Main sections
 

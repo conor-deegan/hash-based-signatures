@@ -39,6 +39,12 @@ If the user does not specify a chapter, ask which one. If the user also gives a
 specific focus ("tighten the opening", "the worked example feels off"), prioritize
 that over the default diagnostic sweep.
 
+For a language pass, follow "Language-only edits" in
+`.claude/rules/chapter-prose.md` throughout. Check the introduction and the
+body for unnecessary framing. Keep the author's structure and content intact.
+Report technical or structural findings separately, even if a later step
+suggests fixing them. Compare the final diff with the text you started from.
+
 ## Step 1: Load the chapter and its context
 
 Same loading procedure as the `write-chapter` skill:

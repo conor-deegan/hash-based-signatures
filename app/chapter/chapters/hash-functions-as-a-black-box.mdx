@@ -14,7 +14,7 @@ sources:
   - shattered: https://shattered.io/
 ---
 
-Every construction in this course is built from a cryptographic hash function, which we write as $H$. Chapter 1 introduced one of its security properties, preimage resistance. This chapter defines it more carefully, along with two more, second preimage resistance and collision resistance. It works out how much effort a generic attack on each of them takes, and describes the concrete hash functions that standardised schemes use.
+In chapter 1 we used preimage resistance to explain why it's difficult to forge Alice's signature. We'll look more closely at this property of a hash function $H$ and two others, second preimage resistance and collision resistance. We'll also look at the cost of a generic attack in each case and the hash functions used in standardised schemes.
 
 ## What a hash function does
 
@@ -24,19 +24,19 @@ $$
 H : \{0,1\}^* \to \{0,1\}^n
 $$
 
-You can read this as: $H$ maps a bit string of any length to a bit string of exactly $n$ bits. The set $\{0,1\}^*$ contains every finite bit string, and $\{0,1\}^n$ contains every string of $n$ bits. The output is called the hash value or digest. For SHA-256, $n = 256$, so every output is 256 bits, or 32 bytes, whatever the length of the input. {/* src:fips180 */}
+Here $H$ maps a bit string of any length to a bit string of exactly $n$ bits. The set $\{0,1\}^*$ contains every finite bit string, and $\{0,1\}^n$ contains every string of $n$ bits. The output is called the hash value or digest. For SHA-256, $n = 256$, so every output is 256 bits, or 32 bytes, whatever the length of the input. {/* src:fips180 */}
 
-$H$ is public and deterministic. Anyone can compute it, and the same input always produces the same output. There is no key involved, so the security of $H$ comes entirely from how hard it is to solve certain problems about its outputs. Three of those problems matter for signatures.
+$H$ is public and deterministic. Anyone can compute it, and the same input always produces the same output. There is no key involved, so the security of $H$ comes entirely from how hard it is to solve certain problems about its outputs. We'll consider three of these problems.
 
 ## Preimage resistance
 
-Suppose an attacker is given an output $y$, computed as $y = H(x)$ for some input $x$ that the attacker does not know. Finding any input $x'$ with $H(x') = y$ is called finding a preimage of $y$. The input $x'$ does not have to be the original $x$; any input that hashes to $y$ will do. A hash function is preimage resistant if finding a preimage is infeasible.
+Suppose an attacker is given an output $y$, computed as $y = H(x)$ for some input $x$ that the attacker does not know. Finding any input $x'$ with $H(x') = y$ is called finding a preimage of $y$. Any input that hashes to $y$ will do, even if it differs from the original $x$. A hash function is preimage resistant if finding a preimage is infeasible.
 
 This is the property the single-message signature in chapter 1 relied on. Alice's public key was $y = H(x)$, and forging her signature meant finding an input that hashes to $y$.
 
 The simplest attack is to try inputs until one of them hashes to $y$. Suppose the outputs of $H$ behave like uniformly random $n$-bit strings. This is an idealisation, but well-designed hash functions are built to approximate it. Then each attempt hits $y$ with probability $2^{-n}$, and the attacker needs about $2^n$ attempts on average.
 
-This is a generic attack: it uses $H$ only by evaluating it, so it works against any hash function with an $n$-bit output. To see the numbers on a small scale, take SHA-256 and keep only the first 16 bits of its output. This toy hash, with $n = 16$, is far too short to be secure, and finding a preimage for one of its outputs by trial takes about $2^{16} = 65{,}536$ attempts on average. For $n = 256$, the same attack needs about $2^{256}$ attempts, which is not a feasible amount of computation. {/* src:fips180 */}
+This is a generic attack: it uses $H$ only by evaluating it, so it works against any hash function with an $n$-bit output. For a small example, take SHA-256 and keep only the first 16 bits of its output. This toy hash, with $n = 16$, is far too short to be secure, and finding a preimage for one of its outputs by trial takes about $2^{16} = 65{,}536$ attempts on average. For $n = 256$, the same attack needs about $2^{256}$ attempts, which is not a feasible amount of computation. {/* src:fips180 */}
 
 ## Second preimage resistance
 
@@ -56,9 +56,9 @@ Collisions always exist. $H$ maps infinitely many inputs to $2^n$ outputs, so ea
 
 The generic attack on collision resistance is to compute $H$ on many different inputs, store the outputs, and look for any two that are equal. This needs far fewer evaluations than a preimage search, and the reason is easiest to see with birthdays.
 
-In a group of 23 people, the probability that two of them share a birthday is just over 50%. This can seem too high, because if you ask whether anyone shares your own birthday, 23 people give you only 22 chances out of 365. But the question is whether any two people share a birthday, and 23 people can be paired up in 253 different ways. Each of those pairs is a chance for a match.
+In a group of 23 people, the probability that two of them share a birthday is just over 50%. If you're checking whether anyone shares your birthday, you have 22 comparisons, each with a 1 in 365 chance of a match. If you're checking whether any two people share a birthday, there are 253 different pairs to compare. Each of those pairs is a chance for a match.
 
-Finding a preimage is like asking whether anyone shares your birthday: every attempt has to match one fixed target. Finding a collision is like asking whether any two people share a birthday: every pair of outputs is a chance for a match. The number of pairs grows much faster than the number of outputs. Here is how it grows:
+Finding a preimage is like asking whether anyone shares your birthday: every attempt has to match one fixed target. Finding a collision is like asking whether any two people share a birthday: every pair of outputs is a chance for a match. The number of pairs grows much faster than the number of outputs.
 
 | Outputs computed | Pairs of outputs |
 | --- | --- |
@@ -96,7 +96,7 @@ For collisions, the best known quantum algorithm needs about $2^{n/3}$ evaluatio
 
 The attack costs above are for generic attacks, which treat $H$ as an unknown function. A real hash function has a specific internal design, and an attack that exploits that design can do better than the generic cost. Cryptanalysts, including those working with AI-assisted techniques, look for exactly this kind of attack. A hash function is considered secure for a given property as long as no attack meaningfully better than the generic one is known.
 
-SHA-1 is the standard example of a hash function that failed this test. It has a 160-bit output, so a generic collision search costs about $2^{80}$ evaluations. In 2017, researchers at CWI Amsterdam and Google published the first real SHA-1 collision. Finding it took roughly nine quintillion SHA-1 computations, about $2^{63}$, using an attack that exploits the structure of SHA-1. {/* src:fips180 */} {/* src:shattered */}
+For example, SHA-1 has a 160-bit output, so a generic collision search costs about $2^{80}$ evaluations. In 2017, researchers at CWI Amsterdam and Google published the first real SHA-1 collision. Finding it took roughly nine quintillion SHA-1 computations, about $2^{63}$, using an attack that exploits the structure of SHA-1. {/* src:fips180 */} {/* src:shattered */}
 
 ## Hash functions used in practice
 
@@ -110,7 +110,7 @@ Schemes often use only part of a hash function's output. For example, the SHA-2 
 
 ## Treating $H$ as a black box
 
-From here on, the course writes $H$ for a hash function with an $n$-bit output and does not look inside it. When a construction relies on a property of $H$, the explanation says which property and why that property is enough. The choice between SHA-2 and SHAKE affects parameters and occasional details of a standard, and is mentioned only where it does.
+We'll use $H$ for a hash function with an $n$-bit output. To understand a signature scheme, we need to know which properties of $H$ it relies on and why those properties are enough. We can usually ignore how $H$ works internally, although the choice between SHA-2 and SHAKE does change some parameters and details of the standards.
 
 ## What to remember
 
