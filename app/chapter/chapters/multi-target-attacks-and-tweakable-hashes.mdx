@@ -3,7 +3,76 @@ title: 'Multi-target attacks and tweakable hashes'
 publishedAt: '2026-12-14'
 summary: 'Why millions of hash calls weaken naive schemes, and how domain separation fixes it.'
 chapter: '14'
-status: 'draft'
+status: 'published'
+sources:
+  - fips205: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf
+  - rfc8391: https://www.rfc-editor.org/rfc/rfc8391.txt
+  - rfc8554: https://www.rfc-editor.org/rfc/rfc8554.txt
+  - fips180: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+  - wotsplus: https://huelsing.net/wordpress/wp-content/uploads/2013/05/wotsspr.pdf
 ---
 
-A signature scheme evaluates $H$ on huge numbers of inputs, and an attacker who can hit any one of many targets needs far less work than one aiming at a single target. Quantify that loss, then show how masks, addresses and per-key prefixes make each hash call distinct. Introduce tweakable hash functions as the name for this pattern.
+Every signature Alice makes reveals dozens of hash values, and over the life of a key she reveals millions of them. An attacker who can find a preimage of any one of those values doesn't need to aim at a particular one. We'll look at how much easier that makes the attacker's job, and how the standardised schemes prevent it.
+
+## One target or many
+
+Take the 16-bit toy hash from chapter 2, which is SHA-256 cut down to its first 16 bits. To find a preimage of one particular output, an attacker tries inputs until one hashes to it. Each attempt has a 1 in 65,536 chance of matching, so this takes about 65,536 attempts. {/* src:fips180 */}
+
+Now suppose the attacker has 1,000 different outputs, and a preimage of any one of them will do. They hash an input as before, then look the result up in their list of 1,000 targets. The lookup is cheap compared with the hash, so each attempt now has 1,000 chances to match for the price of one hash. The attacker needs about 65,536 / 1,000, or about 66, attempts:
+
+| Targets | Attempts needed, roughly |
+| --- | --- |
+| 1 | 65,536 |
+| 16 | 4,096 |
+| 1,000 | 66 |
+| 65,536 | 1 |
+
+In general, with an $n$-bit hash and $2^k$ targets, finding a preimage of one of them takes about $2^n / 2^k = 2^{n-k}$ attempts. Each doubling of the number of targets takes one bit off the attacker's cost. This is called a multi-target attack.
+
+## Where the targets come from
+
+A Winternitz signature reveals one value on each of its chains, so with $w = 16$ every signature reveals 67 values. If an attacker finds a preimage of one of these values, they have a value one step further back on that chain, which Alice never revealed.
+
+Going backwards on a chain is exactly what the security argument in chapter 8 relies on being hard. One step back doesn't always give the attacker a forgery straight away, because they still need a message whose digest fits the values they have. But the argument assumes each step back costs a full preimage search on one specific value. If it's cheaper, the argument guarantees less.
+
+Suppose Alice has signed a million messages. An attacker who collects the signatures has about 67 million revealed values, which is about $2^{26}$ targets. If every chain step uses the same function $H$, one attempt can be checked against all of them: the attacker computes $H(x)$ for some input $x$ and looks the result up.
+
+With 32-byte values this makes little difference, because $2^{256 - 26} = 2^{230}$ is still far out of reach. Chapter 9 showed that WOTS+ can use 16-byte values for 128-bit security. With 16-byte values and the same $H$ everywhere, the cost would fall to $2^{128 - 26} = 2^{102}$. {/* src:wotsplus */}
+
+The targets don't have to come from one key, either. If a million people use the same scheme with the same $H$, an attacker can collect revealed values from all of them. That's about $2^{46}$ targets, and with 16-byte values the cost falls to about $2^{82}$. The same applies to the nodes of all the Merkle trees, since they're also outputs of $H$.
+
+## Giving each hash its own function
+
+The attack works because every hash in the scheme uses the same function, so one attempt is tested against every target at once. To stop it, the scheme makes every hash call different by adding inputs that say where the hash is being used.
+
+The first extra input is an address. It records the position of the hash: which layer, which tree, which leaf, which chain and which step on the chain. The step from position 3 to position 4 on chain 12 of leaf 5 hashes that address along with the value, instead of hashing the value alone.
+
+An attacker's attempt now has to include an address, and the result can only match the target at that address. To test the same input against a different target, they have to hash it again with that target's address. In the toy example, with 1,000 targets at 1,000 different addresses, each attempt tests one target, and the attacker is back to about 65,536 attempts.
+
+The address separates the hashes within one key, but every key of the same scheme has the same addresses. So each key pair also gets a public random value, which we'll call the public seed, and every hash includes it. It's part of the public key, so the verifier can include it too. This is a separate value from the secret seed in chapter 4. With a public seed, hashes in different people's keys are also different, and an attacker can't pool their targets.
+
+The masks in WOTS+ from chapter 9 don't do this job on their own. They're there for the security argument for WOTS+. A mask is public, so an attacker can hash random inputs as before and XOR the mask off whenever they find a match. XMSS therefore gives each chain step a key as well as a mask, both derived from the public seed and the address (more on this in the next chapter). {/* src:rfc8391 */}
+
+## Tweakable hash functions
+
+A hash with these extra inputs is called a tweakable hash function. It takes three inputs: a public parameter, such as the public seed, a tweak, such as the address, and the value to be hashed. We'll write it as $\mathrm{Th}(P, T, x)$, where $P$ is the public parameter, $T$ is the tweak and $x$ is the value. The tweak changes with every position, and the public parameter changes with every key pair.
+
+All three standardised schemes work this way, though they build it differently. In SLH-DSA, every hash in the chains and trees takes the public seed and an address as well as its input. LMS puts a 16-byte identifier for the key pair into every hash, followed by the leaf number, the chain number and the step number. XMSS derives a key and a mask from the public seed and the address, as above. {/* src:fips205 */} {/* src:rfc8554 */} {/* src:rfc8391 */}
+
+The fix relies on one assumption: hashing with different public parameters and tweaks behaves as if it used unrelated functions. The security arguments for these schemes make this assumption. Under it, finding a preimage of any one of many targets, each with its own tweak, costs about as much as finding a preimage of a single target.
+
+## What to remember
+
+- With $2^k$ targets, a preimage of any one of them costs about $2^{n-k}$ attempts instead of $2^n$, because each attempt is checked against every target.
+- A hash-based signature scheme reveals millions of hash values, across many signatures and many keys, so a naive scheme gives an attacker a lot of targets.
+- Including an address in every hash means an attempt can only match the target at that address.
+- Including a public seed in every hash does the same across different key pairs.
+- A hash that takes a public parameter and a tweak as well as its input is called a tweakable hash function. SLH-DSA, LMS and XMSS all use one.
+
+## Checkpoint questions
+
+1. With the 16-bit toy hash, roughly how many attempts does it take to find a preimage of any one of 256 targets?
+2. Why is checking an attempt against many targets almost as cheap as checking it against one?
+3. Why does a multi-target attack matter more for 16-byte values than for 32-byte values?
+4. What does the address add that the public seed doesn't, and the other way round?
+5. Why must the public seed be part of the public key rather than kept secret?

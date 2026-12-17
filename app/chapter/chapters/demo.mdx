@@ -27,8 +27,16 @@ chapter: '99'
 
 <MerkleTree height={5} leaf={20} caption="A tree of height 5" />
 
+## Treehash
+
+<TreeHash height={3} steps={[2, 3, 6, 7]} caption="Treehash on a tree of height 3, after leaves 2, 3, 6 and 7" />
+
+<TreeHash height={2} steps={[0, 1, 2, 3]} columns={4} caption="Every step for a tree of height 2" />
+
 ## Hypertrees
 
 <Hypertree layers={3} treeHeight={2} bottom="FORS public key" caption="Three layers of trees of height 2, ending in a FORS key" />
 
 <Hypertree layers={2} treeHeight={3} leaves={[6, 1]} bottom="message" showOtherTrees={false} caption="Two layers without the neighbouring trees" />
+
+<Hypertree layers={2} treeHeight={2} leaves={[1, 2]} allTrees leafName="pk" bottom="message" caption="Two layers with every bottom tree drawn" />
