@@ -12,13 +12,13 @@ sources:
   - sphincsc: https://csrc.nist.gov/csrc/media/Events/2022/fourth-pqc-standardization-conference/documents/papers/sphincs-plus-c-pqc2022.pdf
 ---
 
-Chapter 8 built a Winternitz signature and used $w = 16$ for the real-sized example. This chapter looks at how to choose $w$, at WOTS+, the version of Winternitz that XMSS and SLH-DSA use, and at WOTS+C, a recent variant without checksum chains.
+In chapter 8 we used $w = 16$ for a Winternitz signature on a 256-bit digest. We'll look at how changing $w$ affects signature size and the time it takes to sign and verify a message. We'll also look at WOTS+, used in XMSS and SLH-DSA, and WOTS+C, which omits the checksum chains.
 
 ## Choosing w
 
-Choosing $w$ means choosing how many bits each chain signs. With $w = 4$, as in chapter 8's toy example, each digit is 2 bits. With $w = 16$, each digit is 4 bits. Chapter 7 showed the cost of signing more bits with one chain: each extra bit doubles the length of the chain.
+The parameter $w$ determines how many bits each chain signs. With $w = 4$, as in chapter 8's toy example, each digit is 2 bits. With $w = 16$, each digit is 4 bits. As we saw in chapter 7, each extra bit doubles the length of the chain.
 
-Here is what that means for a 256-bit digest and 32-byte values. The signature sizes include the checksum chains:
+For a 256-bit digest and 32-byte values, we get the following signature sizes, including the checksum chains.
 
 | $w$ | Bits per chain | Chain length | Signature |
 | --- | --- | --- | --- |
@@ -35,13 +35,13 @@ The first row is close to Lamport: a chain of length 1 signs one bit, and the si
 
 WOTS+ is the version of Winternitz that XMSS and SLH-DSA use. Its chains work as in chapter 8, with one change: before each hash, a different public random value is mixed into the input. Anyone can compute these values, so the verifier walks the chain exactly as before. {/* src:wotsplus */}
 
-The change makes the signature smaller. For plain Winternitz chains, the security argument shows only that a forger would have to find a collision in $H$. Chapter 2 showed that a collision costs about $2^{n/2}$ hashes, so 128-bit security needs 256-bit, or 32-byte, chain values.
+To see why WOTS+ can use shorter chain values, we need to look at the security argument. For plain Winternitz chains, the security argument shows only that a forger would have to find a collision in $H$. Chapter 2 showed that a collision costs about $2^{n/2}$ hashes, so 128-bit security needs 256-bit, or 32-byte, chain values.
 
-For WOTS+, the argument shows that a forger would have to find a preimage or a second preimage, along with breaking a more technical property of $H$. Those cost about $2^n$ hashes, so 16-byte chain values give 128-bit security. With $w = 16$, the signature halves, from about 2 KiB to about 1 KiB. The reason lies in how the security proof works, not in a known attack on plain chains. {/* src:wotsplus */}
+For WOTS+, the argument shows that a forger would have to find a preimage or a second preimage, along with breaking a more technical property of $H$. Those cost about $2^n$ hashes, so 16-byte chain values give 128-bit security. With $w = 16$, the signature halves, from about 2 KiB to about 1 KiB. The difference is in what we can prove about the two schemes. There's no known attack on plain chains that accounts for it. {/* src:wotsplus */}
 
 XMSS uses WOTS+ with $w = 16$. SLH-DSA also uses WOTS+ with $w = 16$, but instead of random values it gives each hash extra inputs, such as the position of the step in the chain. {/* src:rfc8391 */} {/* src:fips205 */}
 
-LMS uses its own Winternitz variant, called LM-OTS, which also puts extra information into each hash, such as the chain number and the step number. One thing to watch when reading LMS: it gives $w$ as the number of bits per digit, which can be 1, 2, 4 or 8. So $w = 4$ in LMS means 16 values per digit. {/* src:rfc8554 */}
+LMS uses its own Winternitz variant, called LM-OTS, which also puts extra information into each hash, such as the chain number and the step number. In LMS, $w$ denotes the number of bits per digit, which can be 1, 2, 4 or 8. So $w = 4$ in LMS means 16 values per digit. {/* src:rfc8554 */}
 
 ## Removing the checksum: WOTS+C
 
@@ -53,7 +53,7 @@ The verifier recomputes the digest from the counter and the message, checks that
 
 With a 256-bit digest and $w = 16$, the digest has 64 digits, and the most common sum is 480. About 1 digest in 93 has that sum, so Alice needs about 93 extra hashes to find a counter. In return, the signature is three values shorter, and the verifier no longer hashes along three checksum chains.
 
-The paper goes further. It can also require a few digits to be zero, so those chains can be left out of the signature as well, at the cost of more attempts to find a counter. The authors applied it to SPHINCS+, the scheme SLH-DSA was standardised from, together with a similar change elsewhere in the scheme. At 128-bit security they report signatures about 20% smaller: 6,304 bytes instead of 7,856. {/* src:sphincsc */}
+The authors also describe a variant that requires a few digits to be zero. Alice can then leave those chains out of the signature, but she needs more attempts to find a suitable counter. The authors applied it to SPHINCS+, the scheme SLH-DSA was standardised from, together with a similar change elsewhere in the scheme. At 128-bit security they report signatures about 20% smaller: 6,304 bytes instead of 7,856. {/* src:sphincsc */}
 
 WOTS+C is a published proposal. It is not part of SLH-DSA, XMSS or LMS, which all still sign a checksum. {/* src:fips205 */} {/* src:rfc8391 */} {/* src:rfc8554 */}
 

@@ -56,6 +56,46 @@ prose itself should largely go unnoticed.
   been shown how to read, and no formal terms before the reader knows what
   problem they solve.
 
+## Revising an explanation
+
+Read the passage as if you were explaining it to a colleague sitting beside
+you. Use contractions where you'd naturally say "we're", "can't" or "doesn't".
+Avoid a run of rhetorical questions. Give the reader time to follow a difficult
+step, even if that takes several paragraphs.
+
+Use the introduction in `app/page.tsx` as the reference for the author's
+voice. The homepage gives a short outline of the whole course. In a chapter,
+start with the subject at hand. A sentence about what we'll do is useful when
+it helps the reader follow the example. Skip the routine recap and preview.
+
+For example, the opening of "Hash chains" gives the reader enough context to
+understand why we'd use a chain.
+
+> In a Lamport signature we use two secret values for each bit of the digest.
+> With a hash chain we can use one secret value for several bits.
+
+Read the body and closing paragraphs with the same care. If a sentence says
+"The price is hashing", the following sentence about the number of hashes
+usually makes the point on its own. Keep the calculation. If a design choice
+seems arbitrary, explain what would happen without it. Check that the summary
+keeps the assumptions made in the example.
+
+## Language-only edits
+
+When asked to improve the voice, tone or wording of an existing chapter, work
+from the current file, including the author's edits. Read it in full. Leave
+clear passages alone. Rephrase whole paragraphs where that helps the flow,
+keeping the same examples, reasoning, qualifications and technical depth.
+
+Preserve the frontmatter, headings, section order, notation, equations, code,
+tables, diagrams, interactive components, links, source markers and MDX syntax.
+Flag factual problems separately. Save changes to the technical content or
+teaching order for a request that includes them.
+
+Check the diff against the starting text for lost details and shifts in
+meaning. Read the edited paragraphs together. Would you explain it this way
+to a colleague? A clean lint result can't answer that question.
+
 ## Patterns to avoid
 
 These are the habits that make prose read as editorialised or generated. Check
@@ -149,7 +189,7 @@ the concrete functions the standards use. Every other chapter treats the hash
 function as a black box with stated properties.
 
 - Say which property a construction relies on, and why that property and not a
-  weaker one. "Signing reveals a preimage, so a forger needs a second preimage" is
+  weaker one. "To sign the other bit, a forger needs a preimage of the unused public value" is
   the right level.
 - Do not explain how a hash function works: no compression functions,
   Merkle-Damgård, sponges, rounds or padding.
@@ -219,10 +259,10 @@ Avoid (a birthday attack explanation that overwhelms the reader):
 Prefer:
 
 > In a group of 23 people, the probability that two of them share a birthday is
-> just over 50%. This can seem too high, because if you ask whether anyone
-> shares your own birthday, 23 people give you only 22 chances out of 365. But
-> the question is whether any two people share a birthday, and 23 people can be
-> paired up in 253 different ways.
+> just over 50%. If you're checking whether anyone shares your birthday, you
+> have 22 comparisons, each with a 1 in 365 chance of a match. If you're
+> checking whether any two people share a birthday, there are 253 different
+> pairs to compare. Each of those pairs is a chance for a match.
 
 followed by a small table of outputs against pairs, the toy example worked
 through, and one line of algebra for the general case.
@@ -354,10 +394,9 @@ Better:
 > The root commits to all the leaves in the tree. A verifier can check an
 > individual leaf against that root using only the sibling hashes along its path.
 
-There is one exception. The first chapter may say once, near its start, that it
-is an overview and that each of its ideas is covered in detail in its own
-chapter. This is the only place the course describes its own structure, and it
-does so in one or two plain sentences, without naming the later chapters.
+Chapter 1 can briefly explain that it's an overview. Any chapter can use a
+short introduction to its own subject, as in the examples above. The homepage
+is the place for an outline of the course.
 
 The rule is about the prose talking about itself, not about cross-references
 or the logical progression of an explanation. These stay fine:

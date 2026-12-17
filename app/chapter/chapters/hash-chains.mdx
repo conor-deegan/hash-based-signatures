@@ -6,11 +6,11 @@ chapter: '7'
 status: 'published'
 ---
 
-A Lamport signature from chapter 5 spends two secret values on every bit of the digest. A hash chain lets one secret value stand for several bits at once, and this chapter shows how.
+In a Lamport signature we use two secret values for each bit of the digest. With a hash chain we can use one secret value for several bits.
 
 ## Building a chain
 
-Start with a random secret value $x_0$ and hash it. Then hash the result, and keep going:
+We start with a random secret value $x_0$, hash it and then repeatedly hash the result.
 
 $$
 x_1 = H(x_0), \quad x_2 = H(x_1), \quad x_3 = H(x_2)
@@ -20,7 +20,7 @@ This is a hash chain of length 3. It has three hash steps and four values, from 
 
 <HashChain length={3} caption="A chain of length 3. The start x0 is secret and the end x3 is published" />
 
-It is convenient to write $H^k$ for applying $H$ $k$ times in a row. The value at position $i$ is then $x_i = H^i(x_0)$. For example, $x_3 = H^3(x_0) = H(H(H(x_0)))$.
+We'll write $H^k$ for applying $H$ $k$ times in a row. The value at position $i$ is then $x_i = H^i(x_0)$. For example, $x_3 = H^3(x_0) = H(H(H(x_0)))$.
 
 A Lamport secret value and its public value form a chain of length 1: $x$ and $H(x)$. A longer chain puts more values between the secret start and the public end. Only $x_0$ needs storing, since every other value can be recomputed from it, and $x_0$ can itself be derived from a seed as in chapter 4.
 
@@ -30,9 +30,9 @@ Suppose the owner reveals $x_1$. Anyone can hash it once to get $x_2$, and once 
 
 <HashChain length={3} revealed={1} verify caption="Revealing x1: the verifier hashes twice and compares the result with the public end x3" />
 
-Going the other way is not possible. To get from $x_1$ back to $x_0$, an attacker needs an input that hashes to $x_1$, which is a preimage of $x_1$. Preimage resistance from chapter 2 says that finding one takes about $2^n$ hash evaluations for an $n$-bit hash.
+To get from $x_1$ back to $x_0$, an attacker needs an input that hashes to $x_1$, which is a preimage of $x_1$. Preimage resistance from chapter 2 says that finding one takes about $2^n$ hash evaluations for an $n$-bit hash.
 
-So revealing a value splits the chain in two. The revealed value and everything after it are now public, because anyone can compute them. Everything before it stays known only to the owner.
+Once the owner reveals a value, anyone can compute all the values that follow it. The earlier values remain secret.
 
 ## A position on the chain stands for a number
 
@@ -42,7 +42,7 @@ $$
 H^{3-i}(x_i) = x_3
 $$
 
-This lets one revealed value stand for a number: revealing $x_i$ means "the number is $i$". A chain of length 3 has four positions, 0 to 3, so the owner can use it to pick any one of four numbers.
+We can use $x_i$ to represent the number $i$. A chain of length 3 has four positions, 0 to 3, so the owner can use it to pick any one of four numbers.
 
 Picking one of four numbers is the same as signing two bits. Two bits have exactly four possible values, 00, 01, 10 and 11, which are the numbers 0, 1, 2 and 3 written in binary. To sign the bits 10, the owner reveals $x_2$, and to sign 01, they reveal $x_1$. With Lamport, the same two bits would take two pairs of secret values and two revealed values. Here one chain and one revealed value are enough.
 
@@ -55,7 +55,7 @@ Signing more bits at once needs a longer chain. Four bits have 16 possible value
 | 15 | 16 | 4 | 15 |
 | 255 | 256 | 8 | 255 |
 
-Compare 8 bits signed with Lamport and with one chain of length 255. Lamport needs 16 secret values and reveals 8 of them. The chain needs one secret value and one public value, and reveals one value. The price is hashing: building the chain takes 255 hash evaluations, and checking a revealed value can take up to 255 more.
+Compare 8 bits signed with Lamport and with one chain of length 255. Lamport needs 16 secret values and reveals 8 of them. The chain needs one secret value and one public value, and reveals one value. Building the chain takes 255 hash evaluations, and checking a revealed value can take up to 255 more.
 
 Because anyone can walk forwards, revealing the value for number $i$ also gives away the values for every larger number. In the length-3 chain, anyone who sees $x_1$ can compute $x_2$ and $x_3$ as well.
 

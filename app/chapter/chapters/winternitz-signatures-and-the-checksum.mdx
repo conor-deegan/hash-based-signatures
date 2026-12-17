@@ -6,11 +6,11 @@ chapter: '8'
 status: 'published'
 ---
 
-Chapter 7 showed that one value on a hash chain can sign several bits, because its position on the chain stands for a number. A Winternitz signature signs a whole digest this way, with one chain for every few bits. This chapter builds the scheme, shows the forgery that walking forwards allows, and shows how a checksum stops it.
+In a Winternitz signature we split the digest into groups of bits and use a separate hash chain for each group. We'll look at how someone could forge a signature by hashing forwards along these chains and how a checksum prevents this.
 
 ## Splitting the digest into digits
 
-Lamport signs a digest one bit at a time. A Winternitz signature instead reads the digest in groups of bits, and signs each group with one chain.
+In a Lamport signature each bit determines which of two secrets to reveal. Here each group of bits determines which value to reveal on a chain.
 
 Take a toy 6-bit digest, $100100$, and read it two bits at a time: $10$, $01$, $00$. Each group of two bits is a number from 0 to 3, so the digest becomes three digits:
 
@@ -18,11 +18,11 @@ $$
 d_1 = 2, \quad d_2 = 1, \quad d_3 = 0
 $$
 
-The digest has not changed; this is just another way of writing the same bits. Each digit can take one of four values, and the number of values a digit can take is called the Winternitz parameter, written $w$. Here $w = 4$. As in chapter 7, a chain with four positions has length 3, so each digit gets a chain of length 3.
+We've written the same six bits as three base-4 digits. Each digit can take one of four values, and the number of values a digit can take is called the Winternitz parameter, written $w$. Here $w = 4$. As in chapter 7, a chain with four positions has length 3, so each digit gets a chain of length 3.
 
 ## Keys, signing and verification
 
-For each digit $i$, Alice picks a secret start $x_{i,0}$ and builds a chain of length 3 from it. You can read $x_{i,k}$ as "the value at position $k$ on chain $i$", so $x_{i,k} = H^k(x_{i,0})$. Her private key is the three starts, and her public key is the three ends, $x_{1,3}$, $x_{2,3}$ and $x_{3,3}$.
+For each digit $i$, Alice picks a secret start $x_{i,0}$ and builds a chain of length 3 from it. We write $x_{i,k}$ for the value at position $k$ on chain $i$, so $x_{i,k} = H^k(x_{i,0})$. Her private key is the three starts, and her public key is the three ends, $x_{1,3}$, $x_{2,3}$ and $x_{3,3}$.
 
 To sign the digest, Alice reveals the value at position $d_i$ on each chain. For the digits 2, 1 and 0, the signature is
 
@@ -36,7 +36,7 @@ The verifier hashes each revealed value forwards to the end of its chain, which 
 
 Chapter 7 showed that anyone who sees a value on a chain can compute every value after it. After seeing the signature above, an attacker knows $x_{1,2}$ and can compute $x_{1,3}$, so they can sign the first digit as 2 or 3. In the same way, they can sign the second digit as 1, 2 or 3, and the third digit as any of 0 to 3.
 
-So the attacker can sign any digest whose digits are each at least as large as the signed ones. For example, the digest $101011$ has digits 2, 2 and 3. The attacker takes $x_{1,2}$ unchanged, hashes $x_{2,1}$ once to get $x_{2,2}$, and hashes $x_{3,0}$ three times to get $x_{3,3}$. The result is a valid signature from Alice, and the attacker never had to find a preimage.
+So the attacker can sign any digest whose digits are each at least as large as the signed ones. For example, the digest $101011$ has digits 2, 2 and 3. The attacker takes $x_{1,2}$ unchanged, hashes $x_{2,1}$ once to get $x_{2,2}$, and hashes $x_{3,0}$ three times to get $x_{3,3}$. The signature verifies under Alice's public key even though the attacker hasn't found a preimage.
 
 In this toy example, 24 of the 64 possible digests can be signed this way. The attacker hashes candidate messages until one has a suitable digest, which takes only a few attempts.
 
@@ -44,7 +44,7 @@ With a real 256-bit digest the attacker needs every one of many digits to be at 
 
 ## The checksum
 
-The forgery works because an attacker can only ever increase a digit. The fix is to sign a second number that decreases whenever any digit increases. Then forging a larger digit forces the attacker to decrease something else, which means walking backwards.
+By hashing forwards, an attacker can increase a digit or leave it unchanged. Suppose Alice also signs a number that decreases whenever the attacker increases one or more digits and leaves the others unchanged. To sign the smaller number, the attacker would have to go backwards on at least one chain.
 
 That number is the checksum. For each digit, it adds up how far the digit is from the largest value, $w - 1$:
 
@@ -56,7 +56,7 @@ For the digits 2, 1 and 0, the checksum is $(3 - 2) + (3 - 1) + (3 - 0) = 6$. Al
 
 <HashChain length={3} revealed={[2, 1, 0, 1, 2]} rowLabels={["digit 1", "digit 2", "digit 3", "checksum 1", "checksum 2"]} caption="A Winternitz signature on the digits 2, 1, 0 with checksum digits 1, 2" />
 
-Now try the forgery again. The digest $101011$ has digits 2, 2 and 3, so its checksum is $1 + 1 + 0 = 2$, which is written as the checksum digits 0 and 2:
+In the earlier forgery, the target digest $101011$ has digits 2, 2 and 3, so its checksum is $1 + 1 + 0 = 2$, which is written as the checksum digits 0 and 2:
 
 | | Digit 1 | Digit 2 | Digit 3 | Checksum 1 | Checksum 2 |
 | --- | --- | --- | --- | --- | --- |
@@ -65,13 +65,13 @@ Now try the forgery again. The digest $101011$ has digits 2, 2 and 3, so its che
 
 The first checksum digit went down from 1 to 0. Signing it needs $x_{4,0}$, but Alice only revealed $x_{4,1}$, and getting from $x_{4,1}$ back to $x_{4,0}$ means finding a preimage.
 
-This happens for every forgery, not just this one. Raising any message digit makes the checksum smaller. When a number gets smaller and is written with the same number of digits, at least one of its digits gets smaller too. So every other digest needs at least one value further back on some chain than Alice revealed, and preimage resistance rules that out.
+The same argument applies whenever the attacker increases one or more message digits without decreasing any others. The checksum then gets smaller. When a number gets smaller and is written with the same number of digits, at least one of its digits gets smaller too. If the attacker decreases a message digit instead, they need a value further back on that digit's chain. So every other digest needs at least one value further back on some chain than Alice revealed, and preimage resistance rules that out.
 
 ## What it costs
 
 With a 256-bit digest and $w = 16$, each digit is 4 bits, so the digest gives 64 digits. The largest possible checksum is $64 \times 15 = 960$, which fits in three base-16 digits. That makes 67 chains, each of length 15.
 
-A signature is one 32-byte value per chain, which is 2,144 bytes, about a quarter of the 8 KiB of a Lamport signature. The price is hashing: signing and verifying each take up to 15 hashes per chain.
+A signature is one 32-byte value per chain, which is 2,144 bytes, about a quarter of the 8 KiB of a Lamport signature. Signing and verifying each take up to 15 hashes per chain.
 
 The public key can be compressed to one hash of all the chain ends, as in chapter 6. Unlike Lamport, this costs nothing extra in the signature, because the verifier recomputes every chain end from the signature and can hash them together directly.
 

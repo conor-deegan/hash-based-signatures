@@ -6,23 +6,23 @@ chapter: '3'
 status: 'published'
 ---
 
-Chapter 1 argued informally that Alice's signatures are hard to forge, and chapter 2 defined the properties of $H$ that the argument relied on. To check whether a signature scheme is secure, we also need a precise statement of what secure means for the scheme itself. It has to say what the attacker is allowed to do, and what they have to achieve to count as breaking it. This chapter gives that statement and applies it to the small examples from chapter 1.
+In chapter 1 we considered how someone might forge Alice's signature. In chapter 2 we looked at the properties of $H$ that Alice relies on. To define security more precisely, we need to specify what the attacker can do and what counts as a forgery. We'll use the examples from chapter 1 to see how this definition applies.
 
 ## The three operations of a signature scheme
 
-If you have used a signing library, you have seen the three operations every signature scheme provides:
+If you've used a signing library, you'll probably recognise the three operations that make up a signature scheme.
 
 - **Key generation** produces a private key $sk$ and a public key $pk$. The signer keeps $sk$ and publishes $pk$.
 - **Signing** takes the private key and a message $m$ and produces a signature, written $\sigma$.
 - **Verification** takes the public key, a message and a signature, and either accepts or rejects.
 
-The scheme must be correct: a signature produced by signing $m$ with $sk$ is always accepted when it is verified against $m$ and the matching $pk$. Correctness says nothing about security. It only says that honest use works.
+The scheme must be correct: a signature produced by signing $m$ with $sk$ is always accepted when it is verified against $m$ and the matching $pk$. This tells us that honestly generated signatures verify, but it doesn't tell us how difficult they are to forge.
 
 The one-bit scheme from chapter 1 fits this description. Key generation picks two random values $x_0$ and $x_1$, keeps them as $sk$, and publishes $pk = (H(x_0), H(x_1))$. To sign a message, Alice reduces it to a single bit $b$ and reveals $x_b$. To verify, the verifier reduces the message to the same bit. They then hash the revealed value and compare the result with the matching entry of $pk$.
 
 ## What the attacker is allowed to do
 
-A useful security definition has to give the attacker at least as much power as a real attacker might have. A real attacker knows the public key, since it is public. They can also usually see signatures that the signer has produced, and they may be able to influence which messages get signed.
+We want to give the attacker at least as much power as a real attacker might have. A real attacker knows the public key and can usually see signatures the signer has produced. They may also be able to influence which messages get signed.
 
 Many signers sign messages that someone else chose. A build system signs code submitted by developers, and a certificate authority signs certificate requests submitted by its customers. An attacker who can submit a request can see how the signer responds.
 
@@ -34,7 +34,7 @@ The attacker wins if they produce a message $m^*$ and a signature $\sigma^*$ tha
 
 The message $m^*$ can be anything. It does not have to be meaningful, and the attacker does not need to have chosen it in advance. This is called existential forgery: the attacker only has to show that a forgery exists for some message they can find.
 
-This can seem too strict, since a forgery on a random-looking message does no obvious harm. The difficulty is that the definition cannot know which messages matter in a given application. A random-looking string might be a valid key, a hash that some other system accepts, or a field in a protocol message. Requiring that no forgery is possible on any message avoids having to make that judgement for every application.
+Whether a forgery on a random-looking message causes any harm depends on the application. A random-looking string might be a valid key, a hash that some other system accepts, or a field in a protocol message. Requiring that no forgery is possible on any message avoids having to make that judgement for every application.
 
 A scheme that resists existential forgery under a chosen message attack is called existentially unforgeable under chosen message attack, abbreviated EUF-CMA. This is the usual meaning of "secure" for a signature scheme.
 
@@ -49,19 +49,19 @@ The definition is usually written as a game between the attacker and a challenge
 3. The attacker outputs a message $m^*$ and a signature $\sigma^*$.
 4. The attacker wins if $\sigma^*$ is a valid signature on $m^*$ and $m^*$ was not one of the messages sent in step 2.
 
-Writing the definition as a game makes it precise. A security argument for a scheme has to show that every attacker playing this game, using any strategy, wins only with a very small probability.
+A security argument for a scheme has to show that every attacker playing this game, using any strategy, wins only with a very small probability.
 
 The probability can never be exactly zero, because the attacker can always guess. Against Alice's single-message scheme from chapter 1, an attacker who guesses a random 256-bit value wins if that value happens to hash to $y$. Security therefore means that the probability of winning is tiny unless the attacker does an infeasible amount of work. In practice this is stated using the bits of security from chapter 2. A scheme with 128 bits of security is one where winning the game needs about $2^{128}$ evaluations of $H$.
 
 ## Applying the game to the one-bit scheme
 
-Let's play the game against the one-bit scheme. The attacker asks for a signature on some message $m$, which reduces to the bit 0, and receives $x_0$.
+In the one-bit scheme, suppose the attacker asks for a signature on some message $m$, which reduces to the bit 0, and receives $x_0$.
 
 The attacker now needs a signature on a different message. Half of all messages reduce to the bit 0, so the attacker picks any other message $m^*$ that reduces to 0 and submits $x_0$ as its signature. Verification accepts it, and the attacker wins after a single signing request without inverting $H$ at all.
 
 The problem is that two different messages reduce to the same value, which is a collision in the function that reduces messages. With only two possible values, collisions are trivial to find. This is the same weakness chapter 2 described for schemes that sign the hash of a message: a signature on $m$ is also a valid signature on any $m^*$ with the same hash. A real scheme hashes messages to hundreds of bits, and finding $m^*$ then requires breaking collision resistance.
 
-The informal argument in chapter 1 only considered an attacker trying to recover a secret value. That argument is correct as far as it goes: the attacker cannot find $x_1$ without finding a preimage of $H(x_1)$. The game also asks whether the attacker can win in any other way, and against the one-bit scheme they can.
+The informal argument in chapter 1 only considered an attacker trying to recover a secret value. To find $x_1$, the attacker would have to find a preimage of $H(x_1)$. They can win the game without recovering it by reusing the signature Alice gave them.
 
 ## One-time and many-time security
 

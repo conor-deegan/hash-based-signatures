@@ -22,6 +22,10 @@ unnoticed. The course exists to teach the reader: build arguments from intuition
 and small concrete examples first, and keep only the maths needed to see why a
 result holds. The full voice guide, with examples, is `.claude/rules/chapter-prose.md`.
 
+For wording changes, follow "Language-only edits" in
+`.claude/rules/chapter-prose.md`. Use the homepage as a reference for the
+author's voice and the published chapters for how to explain the maths.
+
 ## Scope: signatures, with the hash function as a black box
 
 This is a course about hash-based **signatures**: one-time and few-time
@@ -78,8 +82,8 @@ exploiting structure, quantum or AI-assisted.
 | `.claude/rules/` | The full style guide, loaded per file path. |
 | `.claude/skills/` | Procedures: write, refine, fact-check a chapter. |
 
-Course state: 28 chapters across 7 Parts, all one-paragraph stubs in `draft`
-waiting to be written. Each stub's paragraph is the agreed scope for that chapter.
+Check each chapter's current frontmatter for its publication status. Where
+a chapter is still a stub, its paragraph gives the agreed scope.
 
 ## Commands
 
@@ -109,8 +113,8 @@ any edit. The full guide is in `.claude/rules/`.
   "one might ask", "in essence", "mathematically speaking", "at a high level",
   "shape of", "load-bearing".
 - **No signposting or foreshadowing.** Never tell the reader something will
-  matter later, and never narrate the course's structure (the one exception: the
-  first chapter says once that it is an overview): "the rest of the
+  matter later, and avoid narrating the course outline inside chapters. A short
+  introduction to the current topic is fine. Avoid phrases such as "the rest of the
   course", "what we need next", "this will be important", "as we will see", "we
   will come back to this". State the point and move on. Back-references
   ("using the hash chain notation from chapter 2") are fine and encouraged.

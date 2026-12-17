@@ -10,15 +10,29 @@ export default function Page() {
             Hash-Based Signatures
           </h1>
           <p>
-            Learn hash-based signatures and understand how post-quantum
-            signatures built from nothing but a hash function work under the
-            hood.
+            In this course we&apos;ll build digital signature schemes using
+            only cryptographic hash functions.
           </p>
           <p>
-            The course treats the hash function as a black box and builds up
-            slowly from what it guarantees: one-time signatures, hash chains,
-            Merkle trees, stateful schemes such as XMSS and LMS, few-time
-            signatures, and the stateless SLH-DSA.
+            We&apos;ll start with a brief overview of hash-based signatures
+            and look at the properties of cryptographic hash functions that
+            make them possible.
+          </p>
+          <p>
+            We&apos;ll then look at Lamport and Winternitz signatures. These
+            are one-time signature schemes, which means we can only safely
+            sign one message with each key.
+          </p>
+          <p>
+            From there we&apos;ll use Merkle trees to verify many signatures
+            with a single public key. We&apos;ll see how stateful schemes
+            such as XMSS and LMS keep track of which one-time keys
+            they&apos;ve used.
+          </p>
+          <p>
+            Finally, we&apos;ll look at how to build a stateless signature
+            scheme like SLH-DSA, where the signer doesn&apos;t need to keep
+            that record.
           </p>
           <p>
             I hope you find it useful,
