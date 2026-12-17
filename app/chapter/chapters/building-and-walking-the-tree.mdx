@@ -3,7 +3,128 @@ title: 'Building and walking the tree'
 publishedAt: '2026-12-14'
 summary: 'The cost of key generation, and computing authentication paths as leaves are used up.'
 chapter: '12'
-status: 'draft'
+status: 'published'
 ---
 
-Explain how the root is computed without holding the whole tree in memory, and what key generation costs for a tree of height $h$. Then show how a signer can produce each authentication path cheaply as it moves from leaf to leaf, and the memory this takes.
+In chapter 11, Alice published the root of a tree of one-time public keys, and each of her signatures carried the authentication path for its leaf. We'll look at what it costs her to compute the root in the first place, and how she can produce each authentication path without storing the whole tree.
+
+## What key generation costs
+
+To compute the root, Alice needs the value of every leaf, because the root depends on all of them. Each leaf is a compressed Winternitz public key. Computing one means deriving the start of every chain from her seed, hashing each chain to its end, and hashing the chain ends together.
+
+With a 256-bit digest and $w = 16$, each Winternitz key has 67 chains of length 15: 64 for the message digits and 3 for the checksum, as in chapter 8. So each leaf costs a little over a thousand hash evaluations. We'll call this one leaf computation.
+
+Once she has the leaves, Alice needs one more hash for each node above them. A tree of height $h$ has $2^h - 1$ of these, which is about one extra hash per leaf. So the leaves account for almost all of the work:
+
+| Height | Leaves | Hash evaluations, roughly |
+| --- | --- | --- |
+| 10 | 1,024 | 1 million |
+| 16 | 65,536 | 70 million |
+| 20 | 1,048,576 | 1 billion |
+| 30 | about 1 billion | 1 trillion |
+
+Each extra level doubles the number of leaves, so it doubles the cost. On my M5 MacBook, one core computes about 15 million SHA-256 hashes a second. At that rate, a tree of height 20 takes a little over a minute, and a tree of height 30 takes about 21 hours. Alice only pays this once, when she generates the key, but it puts a practical limit on how many signatures one tree can provide. {/* unsourced: author's own benchmark, openssl speed sha256 on 32- and 64-byte inputs, one core of an Apple M5, December 2026 */}
+
+## Computing the root with a stack
+
+The simplest way to compute the root is to compute all $2^h$ leaves, keep them in memory, and then hash them level by level. For a tree of height 20 with 32-byte values, that means holding 32 MiB of leaves before the first hash.
+
+Alice doesn't need to keep all of them. Once she has leaves 0 and 1, she can hash them together and keep only the result. She no longer needs either leaf. Later, when she also has the node over leaves 2 and 3, she hashes the two nodes together and keeps only the node over leaves 0 to 3.
+
+If she computes the leaves from left to right, she can do this as she goes. She keeps the nodes she's working on in a stack. Each time she adds a leaf, she checks whether the last two nodes on the stack cover the same number of leaves. If they do, they're siblings, so she hashes them together and replaces them with their parent. She repeats this until the last two nodes are different sizes. This method is usually called treehash.
+
+<TreeHash height={3} steps={[2, 3, 6, 7]} caption="Treehash on a tree of height 3, after leaves 2, 3, 6 and 7. Only the blue nodes need to be stored." />
+
+Here's how it goes for a tree of height 3. In the last column, "0-3" means the node over leaves 0 to 3:
+
+| Leaf added | What Alice hashes | Stack afterwards |
+| --- | --- | --- |
+| 0 | nothing | leaf 0 |
+| 1 | leaves 0 and 1 | 0-1 |
+| 2 | nothing | 0-1, leaf 2 |
+| 3 | leaves 2 and 3, then 0-1 and 2-3 | 0-3 |
+| 4 | nothing | 0-3, leaf 4 |
+| 5 | leaves 4 and 5 | 0-3, 4-5 |
+| 6 | nothing | 0-3, 4-5, leaf 6 |
+| 7 | leaves 6 and 7, then 4-5 and 6-7, then 0-3 and 4-7 | root |
+
+Alice does exactly the same hashes as before, in a different order. The difference is memory. Two nodes of the same size never stay on the stack together, because she hashes them straight away. So the stack holds at most one node of each size, which is at most $h$ nodes. For a tree of height 20, that's 640 bytes instead of 32 MiB.
+
+## Getting each authentication path
+
+Each signature needs the authentication path for its leaf. There are two straightforward ways for Alice to get it.
+
+She could compute the path from scratch each time she signs. For leaf 0 in a tree of height 3, the path is leaf 1, the node over leaves 2 and 3 and the node over leaves 4 to 7. Computing those takes 7 of the 8 leaves. In general it takes nearly every leaf in the tree, so every signature would cost about as much as generating the key.
+
+She could also keep every node of the tree when she generates the key, and look up each path when she needs it. A tree of height 20 has about two million nodes, which take about 64 MiB. That may be fine on a server, but it's a lot for a small device such as a smart card, and it doubles with every extra level.
+
+There's a cheaper way, which works because Alice uses the leaves in order and the paths for neighbouring leaves are nearly the same.
+
+## How the path changes from leaf to leaf
+
+Here's the authentication path for each leaf of a tree of height 3. Each entry is the sibling at that height, described by the leaves it covers:
+
+| Signing with | Height 0 | Height 1 | Height 2 |
+| --- | --- | --- | --- |
+| leaf 0 | leaf 1 | 2-3 | 4-7 |
+| leaf 1 | leaf 0 | 2-3 | 4-7 |
+| leaf 2 | leaf 3 | 0-1 | 4-7 |
+| leaf 3 | leaf 2 | 0-1 | 4-7 |
+| leaf 4 | leaf 5 | 6-7 | 0-3 |
+| leaf 5 | leaf 4 | 6-7 | 0-3 |
+| leaf 6 | leaf 7 | 4-5 | 0-3 |
+| leaf 7 | leaf 6 | 4-5 | 0-3 |
+
+The node at height 0 changes with every signature, the node at height 1 changes every two signatures, and the node at height 2 changes every four. Higher nodes change less and less often. Most of the time Alice only has to replace the bottom one or two nodes of the path.
+
+Each node in a path covers either leaves Alice has already used or leaves she hasn't reached yet. For leaf 4, the node over leaves 0 to 3 covers used leaves, and leaf 5 and the node over leaves 6 and 7 cover leaves still to come. Alice gets these two kinds of node in different ways.
+
+<MerkleTree height={3} leaf={4} used={4} leafName="pk" caption="The path for leaf 4. The sibling at height 2 covers leaves 0 to 3, which are already used. The siblings at heights 0 and 1 cover leaves 5 to 7, which Alice hasn't used yet." />
+
+## Nodes over used leaves
+
+When Alice signs with leaf 3, she can hash leaf 3 up to the root using its path, exactly as a verifier would. On the way, she computes the node over leaves 2 and 3 and then the node over leaves 0 to 3. That second node is the one she needs in the path for leaf 4.
+
+This works for every node over used leaves. Each one is a node Alice passed through on the way up from the previous leaf. Each signature therefore costs her at most one extra leaf computation, if she doesn't already have the leaf, and $h$ hashes.
+
+## Nodes over future leaves
+
+Nodes over future leaves take more work. When Alice signs with leaf 4, she needs the node over leaves 6 and 7, and she hasn't computed either of those leaves yet. Computing both at that point would make this one signature much slower than the others, and a higher node would be worse.
+
+Alice can see these nodes coming, though. The table shows she'll need the node over leaves 6 and 7 from leaf 4 onwards. While she signs with leaves 2 and 3, the node at height 1 in her path doesn't change, so she has two signatures to get ready. She computes leaf 6 alongside the signature with leaf 2. Then she computes leaf 7 alongside the signature with leaf 3, and hashes the two together. The node is ready just in time for leaf 4.
+
+The same pattern works at every height. A node over 4 future leaves is needed 4 signatures ahead, so Alice computes one of its leaves with each of those 4 signatures. She uses treehash for this, with a separate small stack for each height. In each signature she adds at most one leaf for each height.
+
+## What this costs
+
+For a tree of height 20, the three approaches compare like this:
+
+| Approach | Work per signature | Memory |
+| --- | --- | --- |
+| Compute each path from scratch | about a million leaf computations | the path, 640 bytes |
+| Store the whole tree | none | about 64 MiB |
+| Compute nodes ahead of time | at most about 21 leaf computations | a little over 7 KiB |
+
+The third approach costs at most about 21 leaf computations per signature: one for the nodes over used leaves and up to one for each of the 20 heights. That's roughly 20,000 hashes. The memory is the current path, the small stacks for each height, and any nodes that are finished but not needed yet. That comes to about 230 nodes.
+
+The work isn't spread evenly. Some signatures need a leaf computation for most heights, and others need almost none. Practical implementations use refinements of this method that even out the work and need less memory, but they rely on the same idea of computing nodes before they're needed.
+
+All of this is now part of Alice's state, along with the counter from chapter 11. It changes with every signature, so she has to save it together with the counter.
+
+## What to remember
+
+- Key generation computes every leaf, so it costs about $2^h$ leaf computations and doubles with each extra level of the tree.
+- Treehash computes the root from the leaves, left to right, with a stack that holds at most one node per height.
+- Recomputing each authentication path from scratch costs about as much as key generation, and storing the whole tree takes memory that doubles with each level.
+- Neighbouring leaves have nearly the same path. The node at height 1 changes every two signatures, the node at height 2 every four, and so on.
+- A path node over leaves already used comes from hashing the previous leaf up to the root.
+- A path node over future leaves is computed in advance, one leaf per signature for each height. For a tree of height 20 this costs at most about 21 leaf computations per signature and a little over 7 KiB of memory.
+
+## Checkpoint questions
+
+1. Why does Alice have to compute every leaf to generate her public key?
+2. Write out the treehash stack after each of the first four leaves of a tree of height 2.
+3. Why does the treehash stack never hold two nodes at the same height after a step?
+4. In a tree of height 3, which nodes in the path change when Alice moves from leaf 1 to leaf 2? Which of them cover leaves she has already used, and where does she get each one?
+5. In a tree of height 4, for how many signatures does the path node at height 2 stay the same? If the next node at that height covers future leaves, how many leaves does Alice have to compute for it in that time?
+6. Why must the nodes Alice is computing in advance be saved along with the counter?

@@ -38,7 +38,7 @@ To forge, the attacker hashes candidate messages until one has the right bit at 
 | 4 | 32 | $2^{32}$ |
 | 5 | 16 | $2^{16}$ |
 
-After four signatures, a forgery takes about four billion hash evaluations, which an ordinary computer can do in minutes.
+After four signatures, a forgery takes about four billion hash evaluations. On my M5 MacBook, one core computes about 15 million SHA-256 hashes a second, so this takes about four and a half minutes. {/* unsourced: author's own benchmark, openssl speed sha256 on 32- and 64-byte inputs, one core of an Apple M5, December 2026 */}
 
 In the security game from chapter 3, the attacker chooses which messages Alice signs. They can pick a second message whose digest happens to differ from the first in more positions than usual. That leaves fewer restricted positions, so the second signature alone takes security well below its intended level.
 

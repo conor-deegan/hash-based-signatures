@@ -147,6 +147,18 @@ Props: `layers` (required, 2 to 4), `treeHeight` (required, 1 to 3), `leaves`
 signs), `showOtherTrees` (faded neighbouring trees, default on), `legend`,
 `caption`. Layers are numbered from 0 at the bottom.
 
+`<TreeHash>` draws snapshots of the treehash algorithm on a tree of height 2 or 3:
+
+```jsx
+<TreeHash height={3} steps={[2, 3, 6, 7]} caption="Treehash after leaves 2, 3, 6 and 7" />
+```
+
+Props: `height` (required, 2 or 3), `steps` (required, show the tree after each
+of these leaves has been added), `columns` (panels per row, default 2),
+`legend`, `caption`. Blue nodes are on the stack, grey nodes have been hashed
+into their parent and discarded, and plain nodes are not computed yet. Each
+panel lists the stack underneath, with nodes written by the leaves they cover.
+
 `demo.mdx` shows every component in the dev server. It is hidden in production.
 
 For anything these cannot draw, mark the spot with a placeholder:
